@@ -102,8 +102,14 @@ export async function createTasksFromEstimate(fd: FormData) {
   if (estimate.currency && project.currency && estimate.currency !== project.currency) {
     throw new Error("عملة التقدير تختلف عن عملة المشروع؛ وحّد العملة قبل ترحيل البنود.");
   }
-  const payload = estimate.items as { items?: Array<{ code?: string; description?: string; unit?: string; quantity?: number; total?: number; formula?: string; basis?: string }> } | null;
-  const rows = Array.isArray(payload?.items) ? payload!.items! : [];
+  type EstimateRow = { code?: string; description?: string; unit?: string; quantity?: number; total?: number; formula?: string; basis?: string };
+  const rawPayload = estimate.items as unknown;
+  const payload: { items?: EstimateRow[] } | null = Array.isArray(rawPayload)
+    ? { items: rawPayload as EstimateRow[] }
+    : rawPayload && typeof rawPayload === "object"
+      ? rawPayload as { items?: EstimateRow[] }
+      : null;
+  const rows = Array.isArray(payload?.items) ? payload.items : [];
   if (!rows.length) throw new Error("لا يحتوي التقدير على بنود كميات قابلة للترحيل.");
   const marker = "estimate:" + estimateId + ":";
   const { data: existing, error: existingError } = await supabase.from("project_tasks")

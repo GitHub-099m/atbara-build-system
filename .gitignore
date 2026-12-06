@@ -6,3 +6,7 @@ dist
 .DS_Store
 coverage
 **/.env.local
+!packages/
+!packages/engineering/
+!packages/engineering/src/
+!packages/engineering/src/trade-takeoff.ts

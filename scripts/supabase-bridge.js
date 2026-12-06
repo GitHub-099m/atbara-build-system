@@ -69,7 +69,10 @@ function runAllowedCommand(command, payload = {}) {
     });
     if (r.error) throw r.error;
     if (r.status !== 0) throw new Error(r.stderr || "Git status failed");
-    return r.stdout || "Working tree clean";
+    const ignored = spawnSync("git", ["check-ignore", "-v", "packages/engineering/src/trade-takeoff.ts"], { cwd: root, encoding: "utf8", timeout: 10000 });
+    const excludes = spawnSync("git", ["config", "--get", "core.excludesfile"], { cwd: root, encoding: "utf8", timeout: 10000 });
+    const index = spawnSync("git", ["ls-files", "--error-unmatch", "packages/engineering/src/trade-takeoff.ts"], { cwd: root, encoding: "utf8", timeout: 10000 });
+    return (r.stdout || "Working tree clean") + "\nIGNORE: " + (ignored.stdout || ignored.stderr || "not ignored") + "\nGLOBAL EXCLUDES: " + (excludes.stdout || "unset") + "\nINDEX: " + (index.stdout || index.stderr || "not tracked");
   }
 
   if (command === "ATBARA:DIFF") {
@@ -180,7 +183,17 @@ function runAllowedCommand(command, payload = {}) {
     return "CLEAN STAGED SUMMARY:\\n" + (staged.stdout || "No staged changes");
   }
 
-  if (command === "ATBARA:GIT_COMMIT_PUSH") {
+  if (command === "ATBARA:GIT_VERIFY") {
+  const run = (args) => spawnSync("git", args, { cwd: root, encoding: "utf8", timeout: 30000 });
+  const branch = run(["branch", "--show-current"]);
+  const head = run(["rev-parse", "HEAD"]);
+  const upstream = run(["rev-parse", "origin/main"]);
+  const log = run(["log", "-1", "--oneline"]);
+  const status = run(["status", "--short"]);
+  return "BRANCH: " + (branch.stdout || "").trim() + "\nHEAD: " + (head.stdout || "").trim() + "\nORIGIN_MAIN: " + (upstream.stdout || "").trim() + "\nLATEST_COMMIT: " + (log.stdout || "").trim() + "\nWORKTREE:\n" + (status.stdout || "clean").trim() + "\nPUSH_SYNC: " + (head.stdout.trim() && head.stdout.trim() === upstream.stdout.trim() ? "YES" : "NO");
+}
+
+if (command === "ATBARA:GIT_COMMIT_PUSH") {
   const branch = spawnSync("git", ["branch", "--show-current"], { cwd: root, encoding: "utf8" });
   if (branch.status !== 0 || branch.stdout.trim() !== "main") {
     return { success: false, output: "تم إيقاف الرفع: الفرع الحالي ليس main (" + (branch.stdout || "").trim() + ")" };
@@ -213,9 +226,9 @@ if (command === "ATBARA:GIT_STAGE") {
       "apps/web/src/app/engineering", "apps/web/src/app/finance",
       "apps/web/src/app/invitations", "apps/web/src/app/login",
       "apps/web/src/app/projects", "apps/web/src/lib",
-      "scripts/supabase-bridge.js"
+      "packages/engineering/src/index.ts", "packages/engineering/src/structural-takeoff.ts", "packages/engineering/src/trade-takeoff.ts", "packages/engineering/src/trade-takeoff.ts", "scripts/supabase-bridge.js"
     ];
-    const add = spawnSync("git", ["add", "--", ...paths], {
+    const add = spawnSync("git", ["add", "--verbose", "--", ...paths], {
       cwd: root, encoding: "utf8", timeout: 20000
     });
     if (add.error) throw add.error;

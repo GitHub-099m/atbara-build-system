@@ -43,7 +43,22 @@ footer { text-align:center; color:var(--muted); font-size:11px; padding:25px 0 5
   color: var(--muted);
 }
 
-/* Atbara Projects Dashboard */
+
+/* Engineering multi-discipline takeoff workspace */
+.trade-workspace { position:relative; overflow:hidden; }
+.trade-intro { display:flex; flex-direction:column; gap:4px; padding:14px 16px; margin-bottom:18px; border:1px solid #dcebe1; border-right:4px solid var(--green2); border-radius:12px; background:linear-gradient(110deg,#f3faf5,#fbfdfb); }
+.trade-intro strong { color:var(--green); font-size:14px; }
+.trade-intro span,.trade-note { color:var(--muted); font-size:12px; line-height:1.9; }
+.trade-form { grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+.trade-group { grid-column:1/-1; display:flex; align-items:center; gap:12px; padding:13px 15px; margin-top:7px; border-radius:13px; background:linear-gradient(105deg,#edf6ef,#f8fbf8); border:1px solid #e0ece3; }
+.trade-group > span { width:34px; height:34px; flex:0 0 34px; display:grid; place-items:center; border-radius:10px; background:var(--green); color:white; font-size:12px; font-weight:800; }
+.trade-group strong,.trade-group small { display:block; }
+.trade-group strong { color:#174e39; font-size:14px; }
+.trade-group small { color:var(--muted); font-size:11px; margin-top:2px; }
+.trade-form > button { grid-column:1/-1; }
+.trade-note { margin-top:16px; padding:12px; border-radius:10px; background:#fff8e9; border-right:3px solid var(--gold); color:#775b2b; }
+@media(max-width:640px){.trade-form{grid-template-columns:1fr}.trade-group{grid-column:1}.trade-form>button{grid-column:1}}
+\n/* Atbara Projects Dashboard */
 .project-shell {
   width: min(1120px, 100%);
   margin: auto;
