@@ -115,6 +115,13 @@ footer { text-align:center; color:var(--muted); font-size:11px; padding:25px 0 5
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; scroll-behavior:auto !important; transition-duration:.01ms !important; }
 }
+.boq-pricing-form{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:14px 0;padding:14px 16px;border:1px solid #dcebe1;border-radius:14px;background:linear-gradient(110deg,#f3faf5,#fff)}
+.boq-pricing-form strong{color:var(--green);font-size:13px}
+.boq-pricing-form span{color:var(--muted);font-size:11px;flex:1 1 220px}
+.boq-pricing-form .project-button{margin-inline-start:auto}
+.boq-table input[type=number]{width:112px;min-width:90px;padding:8px 9px;border:1px solid #d7e4da;border-radius:9px;background:#fff;color:var(--ink);font:inherit;font-size:12px}
+.boq-table input[type=number]:focus{outline:none;border-color:var(--green2);box-shadow:0 0 0 3px #1d78551a}
+@media(max-width:600px){.boq-pricing-form{align-items:stretch}.boq-pricing-form .project-button{width:100%;margin:0}}
 .trade-intro { display:flex; flex-direction:column; gap:4px; padding:14px 16px; margin-bottom:18px; border:1px solid #dcebe1; border-right:4px solid var(--green2); border-radius:12px; background:linear-gradient(110deg,#f3faf5,#fbfdfb); }
 .trade-intro strong { color:var(--green); font-size:14px; }
 .trade-intro span,.trade-note { color:var(--muted); font-size:12px; line-height:1.9; }

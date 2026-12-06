@@ -1,42 +1,220 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { createCompany, createInvitation } from "./actions";
+import AiWorkspace from "./ai-workspace";
 
-const roleNames: Record<string,string> = {owner:"مالك الشركة",admin:"مدير النظام",manager:"مدير",engineer:"مهندس",supervisor:"مهندس مشرف",client:"عميل",contractor:"مقاول"};
+const roleNames: Record<string, string> = {
+  owner: "مالك الشركة", admin: "مدير النظام", manager: "مدير",
+  engineer: "مهندس", supervisor: "مهندس مشرف", client: "عميل", contractor: "مقاول",
+};
 
-export default async function CompaniesPage({searchParams}:{searchParams:Promise<{created?:string;invite?:string;joined?:string}>}) {
-  const params=await searchParams;
-  const supabase=await createClient();
-  const {data:{user}}=await supabase.auth.getUser();
-  if(!user) return <main className="project-shell" dir="rtl"><section className="project-card"><h1>الشركات والمستخدمون</h1><p>سجّل الدخول لإدارة الشركات والفرق.</p><Link className="project-button" href="/login">تسجيل الدخول</Link></section></main>;
-  const {data:memberships,error}=await supabase.from("company_members").select("company_id,role").eq("user_id",user.id);
-  if(error) return <main className="project-shell" dir="rtl"><section className="project-card">تعذر تحميل عضوياتك: {error.message}</section></main>;
-  const ids=[...new Set((memberships||[]).map(m=>m.company_id))];
-  const {data:companies}=ids.length?await supabase.from("companies").select("id,name,slug,created_at").in("id",ids).order("created_at",{ascending:false}):{data:[]};
-  const {data:allMembers}=ids.length?await supabase.from("company_members").select("id,company_id,user_id,role,created_at").in("company_id",ids).order("created_at"):{data:[]};
-  const userIds=[...new Set((allMembers||[]).map(m=>m.user_id))];
-  const {data:profiles}=userIds.length?await supabase.from("profiles").select("id,full_name,phone").in("id",userIds):{data:[]};
-  const profileMap=new Map((profiles||[]).map(p=>[p.id,p]));
-  const manageable=new Set((memberships||[]).filter(m=>["owner","admin"].includes(m.role)).map(m=>m.company_id));
-  const {data:invitations}=ids.length?await supabase.from("company_invitations").select("id,company_id,email,role,status,expires_at,token").in("company_id",ids).eq("status","pending").order("created_at",{ascending:false}):{data:[]};
-  return <main className="project-shell" dir="rtl">
-    <header className="project-header"><Link href="/" className="project-brand"><span className="project-logo">ع</span><span>ATBARA BUILD SYSTEM<small>الشركات والمستخدمون</small></span></Link><Link href="/projects" className="project-link">إدارة المشاريع ←</Link></header>
-    <section className="project-hero"><span className="project-eyebrow">COMPANY WORKSPACE</span><h1>الشركات والفرق والصلاحيات</h1><p>أنشئ شركتك، نظّم فريق العمل، وامنح كل عضو الصلاحية المناسبة.</p><div className="project-shape shape-one"></div><div className="project-shape shape-two"></div></section>
-    {params.created&&<p className="project-card">تم إنشاء الشركة وربط حسابك بها كمالك.</p>}
-    {params.joined&&<p className="project-card">تم قبول الدعوة والانضمام إلى الشركة بنجاح.</p>}
-    {params.invite&&<section className="project-card" style={{marginBottom:20}}><h2>رابط الدعوة جاهز</h2><p>أرسل الرابط إلى البريد المدعو. يجب تسجيل الدخول بالحساب نفسه لقبول الدعوة.</p><p dir="ltr" style={{overflowWrap:"anywhere"}}>{process.env.NEXT_PUBLIC_SITE_URL||"افتح الموقع الحالي"}/invitations/accept?token={params.invite}</p><Link className="project-button" href={"/invitations/accept?token="+params.invite}>فتح صفحة قبول الدعوة</Link></section>}
-    <section className="project-content-grid">
-      <section className="project-card"><div className="section-title"><span className="section-icon">＋</span><div><h3>إنشاء شركة جديدة</h3><p>سيصبح حسابك مالك الشركة تلقائياً.</p></div></div><form action={createCompany} className="project-form"><label>اسم الشركة<input name="name" required minLength={2} maxLength={160} placeholder="مثال: شركة عطبرة للمقاولات"/></label><label>معرّف اختياري<input name="slug" maxLength={80} placeholder="atbara-contracting"/></label><button className="project-button">إنشاء الشركة ←</button></form></section>
-      <section className="project-card"><div className="section-title"><span className="section-icon">♙</span><div><h3>الأدوار والصلاحيات</h3><p>لكل مستخدم مستوى وصول محدد.</p></div></div><div className="project-list">{Object.entries(roleNames).map(([key,label])=><article className="project-item" key={key}><span className="project-number">•</span><div className="project-item-info"><strong>{label}</strong><small>{key==="owner"?"ملكية وإدارة كاملة":key==="admin"?"إدارة الأعضاء والإعدادات":"وصول بحسب الدور والمهام"}</small></div></article>)}</div></section>
-    </section>
-    {(companies||[]).map(company=>{const mine=(memberships||[]).find(m=>m.company_id===company.id);const members=(allMembers||[]).filter(m=>m.company_id===company.id);const invites=(invitations||[]).filter(i=>i.company_id===company.id);return <section className="company-section" key={company.id}>
-      <div className="company-heading"><div><span className="project-eyebrow">COMPANY PROFILE · {roleNames[mine?.role||""]||mine?.role}</span><h2>{company.name}</h2></div><span className="company-mark">◆</span></div>
-      <div className="project-content-grid">
-        <section className="project-card"><div className="section-title"><span className="section-icon">♙</span><div><h3>أعضاء الشركة ({members.length})</h3><p>المستخدمون المرتبطون بهذه الشركة.</p></div></div><div className="project-list">{members.map((m,index)=>{const profile=profileMap.get(m.user_id);return <article className="project-item" key={m.id}><span className="project-number">{String(index+1).padStart(2,"0")}</span><div className="project-item-info"><strong>{profile?.full_name||"مستخدم مسجل"}</strong><small>{roleNames[m.role]||m.role}</small><small>{profile?.phone||(m.user_id===user.id?user.email:"بيانات التواصل غير متاحة")}</small></div></article>})}</div></section>
-        <section className="project-card"><div className="section-title"><span className="section-icon">✉</span><div><h3>دعوة عضو جديد</h3><p>رابط قبول آمن صالح لمدة 7 أيام.</p></div></div>{manageable.has(company.id)?<form action={createInvitation} className="project-form"><input type="hidden" name="company_id" value={company.id}/><label>البريد الإلكتروني<input name="email" type="email" required placeholder="name@example.com"/></label><label>الدور<select name="role" defaultValue="engineer"><option value="admin">مدير النظام</option><option value="manager">مدير</option><option value="engineer">مهندس</option><option value="supervisor">مهندس مشرف</option><option value="client">عميل</option><option value="contractor">مقاول</option></select></label><button className="project-button">إنشاء رابط الدعوة ←</button></form>:<p>تحتاج إلى صلاحية مالك أو مدير لدعوة أعضاء.</p>}
-          {invites.length>0&&<div className="project-list" style={{marginTop:16}}>{invites.map(inv=><article className="project-item" key={inv.id}><span className="project-number">↗</span><div className="project-item-info"><strong>{inv.email}</strong><small>{roleNames[inv.role]||inv.role} · تنتهي {new Date(inv.expires_at).toLocaleDateString("ar")}</small><small dir="ltr">/invitations/accept?token={inv.token}</small></div></article>)}</div>}
+export default async function CompaniesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ created?: string; invite?: string; joined?: string }>;
+}) {
+  const params = await searchParams;
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+
+  if (!user) return (
+    <main className="project-shell" dir="rtl">
+      <section className="project-card">
+        <h1>الشركات والمستخدمون</h1>
+        <p>سجّل الدخول لإدارة الشركات والفرق.</p>
+        <Link className="project-button" href="/login">تسجيل الدخول</Link>
+      </section>
+    </main>
+  );
+
+  const { data: memberships, error } = await supabase
+    .from("company_members").select("company_id,role").eq("user_id", user.id);
+
+  if (error) return (
+    <main className="project-shell" dir="rtl">
+      <section className="project-card">تعذر تحميل عضوياتك: {error.message}</section>
+    </main>
+  );
+
+  const ids = [...new Set((memberships || []).map((m) => m.company_id))];
+  const { data: companies } = ids.length
+    ? await supabase.from("companies").select("id,name,slug,created_at")
+        .in("id", ids).order("created_at", { ascending: false })
+    : { data: [] };
+
+  const { data: allMembers } = ids.length
+    ? await supabase.from("company_members").select("id,company_id,user_id,role,created_at")
+        .in("company_id", ids).order("created_at")
+    : { data: [] };
+
+  const userIds = [...new Set((allMembers || []).map((m) => m.user_id))];
+  const { data: profiles } = userIds.length
+    ? await supabase.from("profiles").select("id,full_name,phone").in("id", userIds)
+    : { data: [] };
+
+  const profileMap = new Map((profiles || []).map((p) => [p.id, p]));
+  const manageable = new Set(
+    (memberships || []).filter((m) => ["owner", "admin"].includes(m.role)).map((m) => m.company_id),
+  );
+
+  const { data: invitations } = ids.length
+    ? await supabase.from("company_invitations")
+        .select("id,company_id,email,role,status,expires_at,token")
+        .in("company_id", ids).eq("status", "pending").order("created_at", { ascending: false })
+    : { data: [] };
+
+  return (
+    <main className="project-shell" dir="rtl">
+      <header className="project-header">
+        <Link href="/" className="project-brand">
+          <span className="project-logo">ع</span>
+          <span>ATBARA BUILD SYSTEM<small>الشركات والمستخدمون</small></span>
+        </Link>
+        <Link href="/projects" className="project-link">إدارة المشاريع ←</Link>
+      </header>
+
+      <section className="project-hero">
+        <span className="project-eyebrow">COMPANY WORKSPACE</span>
+        <h1>الشركات والفرق والصلاحيات</h1>
+        <p>أنشئ شركتك، نظّم فريق العمل، وامنح كل عضو الصلاحية المناسبة.</p>
+        <div className="project-shape shape-one"></div>
+        <div className="project-shape shape-two"></div>
+      </section>
+
+      {params.created && <p className="project-card">تم إنشاء الشركة وربط حسابك بها كمالك.</p>}
+      {params.joined && <p className="project-card">تم قبول الدعوة والانضمام إلى الشركة بنجاح.</p>}
+
+      {params.invite && (
+        <section className="project-card" style={{ marginBottom: 20 }}>
+          <h2>رابط الدعوة جاهز</h2>
+          <p>أرسل الرابط إلى البريد المدعو. يجب تسجيل الدخول بالحساب نفسه لقبول الدعوة.</p>
+          <p dir="ltr" style={{ overflowWrap: "anywhere" }}>
+            {process.env.NEXT_PUBLIC_SITE_URL || "افتح الموقع الحالي"}/invitations/accept?token={params.invite}
+          </p>
+          <Link className="project-button" href={"/invitations/accept?token=" + params.invite}>
+            فتح صفحة قبول الدعوة
+          </Link>
         </section>
-      </div></section>})}
-    <footer className="project-footer">© {new Date().getFullYear()} م. مهند الصادق محمد — عطبرة، السودان</footer>
-  </main>;
+      )}
+
+      <section className="project-content-grid">
+        <section className="project-card">
+          <div className="section-title">
+            <span className="section-icon">＋</span>
+            <div><h3>إنشاء شركة جديدة</h3><p>سيصبح حسابك مالك الشركة تلقائياً.</p></div>
+          </div>
+          <form action={createCompany} className="project-form">
+            <label>اسم الشركة<input name="name" required minLength={2} maxLength={160} placeholder="مثال: شركة عطبرة للمقاولات" /></label>
+            <label>معرّف اختياري<input name="slug" maxLength={80} placeholder="atbara-contracting" /></label>
+            <button className="project-button">إنشاء الشركة ←</button>
+          </form>
+        </section>
+
+        <section className="project-card">
+          <div className="section-title">
+            <span className="section-icon">♙</span>
+            <div><h3>الأدوار والصلاحيات</h3><p>لكل مستخدم مستوى وصول محدد.</p></div>
+          </div>
+          <div className="project-list">
+            {Object.entries(roleNames).map(([key, label]) => (
+              <article className="project-item" key={key}>
+                <span className="project-number">•</span>
+                <div className="project-item-info">
+                  <strong>{label}</strong>
+                  <small>{key === "owner" ? "ملكية وإدارة كاملة" : key === "admin" ? "إدارة الأعضاء والإعدادات" : "وصول بحسب الدور والمهام"}</small>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+      </section>
+
+      {(companies || []).map((company) => {
+        const mine = (memberships || []).find((m) => m.company_id === company.id);
+        const members = (allMembers || []).filter((m) => m.company_id === company.id);
+        const invites = (invitations || []).filter((i) => i.company_id === company.id);
+
+        return (
+          <section className="company-section" key={company.id}>
+            <div className="company-heading">
+              <div>
+                <span className="project-eyebrow">COMPANY PROFILE · {roleNames[mine?.role || ""] || mine?.role}</span>
+                <h2>{company.name}</h2>
+              </div>
+              <span className="company-mark">◆</span>
+            </div>
+
+            <AiWorkspace companyId={company.id} companyName={company.name} />
+
+            <div className="project-content-grid">
+              <section className="project-card">
+                <div className="section-title">
+                  <span className="section-icon">♙</span>
+                  <div><h3>أعضاء الشركة ({members.length})</h3><p>المستخدمون المرتبطون بهذه الشركة.</p></div>
+                </div>
+                <div className="project-list">
+                  {members.map((m, index) => {
+                    const profile = profileMap.get(m.user_id);
+                    return (
+                      <article className="project-item" key={m.id}>
+                        <span className="project-number">{String(index + 1).padStart(2, "0")}</span>
+                        <div className="project-item-info">
+                          <strong>{profile?.full_name || "مستخدم مسجل"}</strong>
+                          <small>{roleNames[m.role] || m.role}</small>
+                          <small>{profile?.phone || (m.user_id === user.id ? user.email : "بيانات التواصل غير متاحة")}</small>
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              </section>
+
+              <section className="project-card">
+                <div className="section-title">
+                  <span className="section-icon">✉</span>
+                  <div><h3>دعوة عضو جديد</h3><p>رابط قبول آمن صالح لمدة 7 أيام.</p></div>
+                </div>
+                {manageable.has(company.id) ? (
+                  <form action={createInvitation} className="project-form">
+                    <input type="hidden" name="company_id" value={company.id} />
+                    <label>البريد الإلكتروني<input name="email" type="email" required placeholder="name@example.com" /></label>
+                    <label>الدور
+                      <select name="role" defaultValue="engineer">
+                        <option value="admin">مدير النظام</option>
+                        <option value="manager">مدير</option>
+                        <option value="engineer">مهندس</option>
+                        <option value="supervisor">مهندس مشرف</option>
+                        <option value="client">عميل</option>
+                        <option value="contractor">مقاول</option>
+                      </select>
+                    </label>
+                    <button className="project-button">إنشاء رابط الدعوة ←</button>
+                  </form>
+                ) : <p>تحتاج إلى صلاحية مالك أو مدير لدعوة أعضاء.</p>}
+
+                {invites.length > 0 && (
+                  <div className="project-list" style={{ marginTop: 16 }}>
+                    {invites.map((inv) => (
+                      <article className="project-item" key={inv.id}>
+                        <span className="project-number">↗</span>
+                        <div className="project-item-info">
+                          <strong>{inv.email}</strong>
+                          <small>{roleNames[inv.role] || inv.role} · تنتهي {new Date(inv.expires_at).toLocaleDateString("ar")}</small>
+                          <small dir="ltr">/invitations/accept?token={inv.token}</small>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                )}
+              </section>
+            </div>
+          </section>
+        );
+      })}
+
+      <footer className="project-footer">
+        © {new Date().getFullYear()} م. مهند الصادق محمد — عطبرة، السودان
+      </footer>
+    </main>
+  );
 }

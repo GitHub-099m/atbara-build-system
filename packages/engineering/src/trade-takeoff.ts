@@ -12,8 +12,9 @@ export type TradeTakeoffInput = {
   external: { pavingM2: number; fenceLengthM: number };
 };
 export type TradeBoqLine = { code:string; category:string; description:string; unit:string; quantity:number; formula:string; basis:string; wasteApplied:boolean };
-const round=(n:number)=>Math.round((n+Number.EPSILON)*1000)/1000;
-function nonNegative(n:number,label:string){if(!Number.isFinite(n)||n<0)throw new Error(label+" يجب أن تكون قيمة غير سالبة");}
+const MAX = Number.MAX_SAFE_INTEGER;
+const round=(n:number)=>{if(!Number.isFinite(n)||n<0||n>MAX)throw new Error("كمية الحصر خارج النطاق الحسابي الآمن.");const result=Math.round((n+Number.EPSILON)*1000)/1000;if(!Number.isFinite(result)||result>MAX)throw new Error("نتيجة التقريب خارج النطاق الحسابي الآمن.");return result;};
+function nonNegative(n:number,label:string){if(!Number.isFinite(n)||n<0||n>MAX)throw new Error(label+" يجب أن تكون قيمة غير سالبة وضمن النطاق الآمن");}
 export function calculateTradeTakeoff(x:TradeTakeoffInput){
   nonNegative(x.wastePercent,"الهالك");
   if(x.wastePercent>100)throw new Error("الهالك لا يمكن أن يتجاوز 100%");
@@ -30,13 +31,20 @@ export function calculateTradeTakeoff(x:TradeTakeoffInput){
     [x.plumbing.fixtures,"الأدوات الصحية"],[x.electrical.lightingPoints,"نقاط الإنارة"],[x.electrical.socketPoints,"نقاط المقابس"],[x.electrical.boards,"لوحات التوزيع"],
     [x.openings.doors,"الأبواب"],[x.openings.windows,"النوافذ"],[x.hvac.acUnits,"وحدات التكييف"]
   ];
-  for(const [value,label] of countInputs)if(!Number.isInteger(value))throw new Error(label+" يجب أن يكون عدداً صحيحاً");
+  for(const [value,label] of countInputs)if(!Number.isSafeInteger(value))throw new Error(label+" يجب أن يكون عدداً صحيحاً ضمن النطاق الآمن");
   if(x.masonry.wallLengthM*x.masonry.wallHeightM<x.masonry.openingsM2)throw new Error("مساحة فتحات المباني أكبر من المساحة الإجمالية للحوائط");
   if(x.plaster.wallAreaM2<x.plaster.openingsM2)throw new Error("مساحة فتحات البياض أكبر من مساحة الحوائط");
   if(x.masonry.wallLengthM*x.masonry.wallHeightM>x.masonry.openingsM2 && x.masonry.unitsPerM2<=0)throw new Error("معدل وحدات البلوك لكل متر مربع يجب أن يكون أكبر من صفر");
   const lines:TradeBoqLine[]=[];
   const add=(code:string,category:string,description:string,unit:string,quantity:number,formula:string,basis:string,wasteApplied=true)=>{
-    if(quantity>0)lines.push({code,category,description,unit,quantity:round(quantity*(wasteApplied?1+x.wastePercent/100:1)),formula,basis,wasteApplied});
+    if(!Number.isFinite(quantity)||quantity<0||quantity>Number.MAX_SAFE_INTEGER)throw new Error("نتيجة الحصر خارج النطاق الحسابي المسموح؛ راجع الأبعاد والمدخلات.");
+    if(quantity>0){
+      const adjusted=quantity*(wasteApplied?1+x.wastePercent/100:1);
+      if(!Number.isFinite(adjusted)||adjusted>Number.MAX_SAFE_INTEGER)throw new Error("الكمية بعد إضافة الهالك تتجاوز النطاق الحسابي المسموح.");
+      const safeQuantity=round(adjusted);
+      if(!Number.isFinite(safeQuantity))throw new Error("تعذر تقريب كمية أحد البنود بصورة آمنة.");
+      lines.push({code,category,description,unit,quantity:safeQuantity,formula,basis,wasteApplied});
+    }
   };
   const m=x.masonry, netWall=Math.max(0,m.wallLengthM*m.wallHeightM-m.openingsM2);
   add("MAS-AREA","المباني","مساحة المباني الصافية","م²",netWall,"(طول الحائط × الارتفاع) − مساحات الفتحات","قياس واجهات الحوائط؛ تخصم الفتحات المدخلة.");
@@ -55,9 +63,9 @@ export function calculateTradeTakeoff(x:TradeTakeoffInput){
   add("ELE-DB","الكهرباء","لوحات التوزيع","عدد",x.electrical.boards,"عدد اللوحات","السعات والقواطع ومخطط الدوائر عناصر مواصفات منفصلة.",false);
   add("DR-DOOR","الأبواب والنوافذ","الأبواب","عدد",x.openings.doors,"عدد الأبواب بجدول الفتحات","تحتاج جدول أنواع ومقاسات وخامات وإكسسوارات.",false);
   add("DR-WIN","الأبواب والنوافذ","النوافذ","عدد",x.openings.windows,"عدد النوافذ بجدول الفتحات","تحتاج جدول أنواع ومقاسات وقطاعات وزجاج.",false);
-  add("DR-GLZ","الزجاج","مساحة الزجاج","م²",x.openings.glazingM2,"مجموع العرض × الارتفاع للوح الزجاج","السماكة والنوع والمعالجة حسب المواصفات.",true);
+  add("DR-GLZ","الزجاج","مساحة الزجاج","م²",x.openings.glazingM2,"مجموع العرض × الارتفاع للوح الزجاج","السماكة والنوع والمعالجة حسب المواصفات.");
   add("HVAC-AC","التكييف والتهوية","وحدات تكييف","عدد",x.hvac.acUnits,"عدد الوحدات","السعة والتوصيلات والتصريف والتغذية الكهربائية تحدد بجدول المعدات.",false);
-  add("HVAC-DUCT","التكييف والتهوية","مساحة مجاري الهواء","م²",x.hvac.ductAreaM2,"مساحة سطح مجاري الهواء","لا يغني عن حساب الأحجام والضغوط وفواقد الهواء.",true);
+  add("HVAC-DUCT","التكييف والتهوية","مساحة مجاري الهواء","م²",x.hvac.ductAreaM2,"مساحة سطح مجاري الهواء","لا يغني عن حساب الأحجام والضغوط وفواقد الهواء.");
   add("EXT-PAV","الأعمال الخارجية","الرصف والإنترلوك","م²",x.external.pavingM2,"المساحة الأفقية للرصف","طبقات التأسيس والفرشة والبردورات تحصر كبنود منفصلة.");
   add("EXT-FNC","الأعمال الخارجية","السور","م ط",x.external.fenceLengthM,"مجموع أطوال السور","لا يشمل القواعد والأعمدة والبوابات؛ تحصر منفصلة.");
   return {lines,totals:{lineCount:lines.length,wastePercent:x.wastePercent},disclaimer:"حصر كميات أولي مبني على القياسات الإجمالية التي أدخلها المستخدم، وليس بديلاً عن القياس من المخططات التنفيذية أو جداول التخصصات. لا يحسب التصميم أو الأحمال أو الأقطار أو المقاطع أو السعات. يجب فصل البنود حسب النوع والمقاس والمادة والمواصفة ومراجعتها واعتمادها بواسطة المهندس المختص.",references:[
