@@ -17,6 +17,23 @@ function nonNegative(n:number,label:string){if(!Number.isFinite(n)||n<0)throw ne
 export function calculateTradeTakeoff(x:TradeTakeoffInput){
   nonNegative(x.wastePercent,"الهالك");
   if(x.wastePercent>100)throw new Error("الهالك لا يمكن أن يتجاوز 100%");
+  const numericInputs:Array<[number,string]>=[
+    [x.masonry.wallLengthM,"طول الحائط"],[x.masonry.wallHeightM,"ارتفاع الحائط"],[x.masonry.openingsM2,"فتحات المباني"],[x.masonry.unitsPerM2,"معدل وحدات البلوك"],
+    [x.plaster.wallAreaM2,"مساحة البياض"],[x.plaster.openingsM2,"فتحات البياض"],[x.tiles.floorAreaM2,"مساحة البلاط"],[x.paint.surfaceAreaM2,"مساحة الدهان"],[x.waterproofing.areaM2,"مساحة العزل"],
+    [x.plumbing.coldPipeM,"مواسير المياه الباردة"],[x.plumbing.hotPipeM,"مواسير المياه الساخنة"],[x.plumbing.drainagePipeM,"مواسير الصرف"],[x.plumbing.fixtures,"الأدوات الصحية"],
+    [x.electrical.lightingPoints,"نقاط الإنارة"],[x.electrical.socketPoints,"نقاط المقابس"],[x.electrical.boards,"لوحات التوزيع"],
+    [x.openings.doors,"الأبواب"],[x.openings.windows,"النوافذ"],[x.openings.glazingM2,"مساحة الزجاج"],[x.hvac.acUnits,"وحدات التكييف"],[x.hvac.ductAreaM2,"مجاري الهواء"],
+    [x.external.pavingM2,"مساحة الرصف"],[x.external.fenceLengthM,"طول السور"]
+  ];
+  for(const [value,label] of numericInputs)nonNegative(value,label);
+  const countInputs:Array<[number,string]>=[
+    [x.plumbing.fixtures,"الأدوات الصحية"],[x.electrical.lightingPoints,"نقاط الإنارة"],[x.electrical.socketPoints,"نقاط المقابس"],[x.electrical.boards,"لوحات التوزيع"],
+    [x.openings.doors,"الأبواب"],[x.openings.windows,"النوافذ"],[x.hvac.acUnits,"وحدات التكييف"]
+  ];
+  for(const [value,label] of countInputs)if(!Number.isInteger(value))throw new Error(label+" يجب أن يكون عدداً صحيحاً");
+  if(x.masonry.wallLengthM*x.masonry.wallHeightM<x.masonry.openingsM2)throw new Error("مساحة فتحات المباني أكبر من المساحة الإجمالية للحوائط");
+  if(x.plaster.wallAreaM2<x.plaster.openingsM2)throw new Error("مساحة فتحات البياض أكبر من مساحة الحوائط");
+  if(x.masonry.wallLengthM*x.masonry.wallHeightM>x.masonry.openingsM2 && x.masonry.unitsPerM2<=0)throw new Error("معدل وحدات البلوك لكل متر مربع يجب أن يكون أكبر من صفر");
   const lines:TradeBoqLine[]=[];
   const add=(code:string,category:string,description:string,unit:string,quantity:number,formula:string,basis:string,wasteApplied=true)=>{
     if(quantity>0)lines.push({code,category,description,unit,quantity:round(quantity*(wasteApplied?1+x.wastePercent/100:1)),formula,basis,wasteApplied});
