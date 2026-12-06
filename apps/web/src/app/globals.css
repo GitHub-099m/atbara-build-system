@@ -697,6 +697,29 @@ footer { text-align:center; color:var(--muted); font-size:11px; padding:25px 0 5
 
 
 
+/* Engineering page quick-access navigation */
+.engineering-quick-actions{
+ display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px;
+ margin:-5px 0 22px;animation:atbara-rise-in .65s .08s both;
+}
+.engineering-action{
+ display:flex;min-width:0;flex-direction:column;align-items:flex-start;gap:5px;
+ padding:15px 14px;border:1px solid #dce9df;border-radius:16px;
+ background:linear-gradient(145deg,#fff,#f4f9f4);color:#174c37;
+ text-decoration:none;box-shadow:0 7px 20px #174c370c;
+ transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease;
+}
+.engineering-action>span{display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:#e8f3ea;color:#17613f;font-size:21px}
+.engineering-action strong{font-size:13px;font-weight:900}
+.engineering-action small{font-size:10px;color:#718078;line-height:1.6}
+.engineering-action:hover{transform:translateY(-4px);border-color:#a9cdb5;box-shadow:0 13px 27px #174c371b}
+.engineering-action-primary{background:linear-gradient(145deg,#124c37,#207754);color:#fff;border-color:#1c694b}
+.engineering-action-primary>span{background:#ffffff20;color:#fff}
+.engineering-action-primary small{color:#e0eee6}
+#basic-estimate,#estimate-records,#trade-takeoff,#structural-takeoff{scroll-margin-top:18px}
+@media(max-width:700px){.engineering-quick-actions{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.engineering-action{padding:12px}.engineering-action strong{font-size:12px}}
+@media(prefers-reduced-motion:reduce){.engineering-quick-actions{animation:none}}
+
 /* Atbara Build System - static engineering home */
 .home-shell { max-width:1240px; padding-top:28px; }
 .home-topbar { position:relative; padding:5px 0 20px; }

@@ -25,9 +25,15 @@ export default async function EngineeringPage({searchParams}:{searchParams:Promi
  return <main className="project-shell" dir="rtl">
  <header className="project-header"><Link href="/" className="project-brand"><span className="project-logo">ع</span><span>ATBARA BUILD SYSTEM<small>الحسابات الهندسية وحصر الكميات</small></span></Link><Link href="/projects" className="project-link">المشاريع ←</Link></header>
  <section className="project-hero"><span className="project-eyebrow">ENGINEERING & BOQ</span><h1>الحسابات الهندسية</h1><p>أنشئ تقديراً أولياً للكميات والتكلفة، واحفظه ضمن الشركة أو المشروع لمراجعته واعتماده.</p><div className="project-shape shape-one"></div><div className="project-shape shape-two"></div></section>
+ <nav className="engineering-quick-actions" aria-label="اختصارات الحسابات الهندسية">
+  <Link href="#basic-estimate" className="engineering-action engineering-action-primary"><span>▦</span><strong>تقدير سريع</strong><small>كميات وتكلفة أولية</small></Link>
+  <Link href="#structural-takeoff" className="engineering-action"><span>⌖</span><strong>الحصر الإنشائي</strong><small>قواعد وأعمدة وكمرات</small></Link>
+  <Link href="#trade-takeoff" className="engineering-action"><span>⌂</span><strong>حصر التخصصات</strong><small>سباكة وكهرباء وتشطيبات</small></Link>
+  <Link href="#estimate-records" className="engineering-action"><span>▤</span><strong>سجل التقديرات</strong><small>المحفوظ والترحيل</small></Link>
+ </nav>
  {params.saved&&<section className="project-card" style={{marginBottom:18}}>تم حفظ التقدير بنجاح ضمن سجلات الشركة.</section>}
  {!companyList.length?<section className="project-card"><h3>لا توجد شركة مرتبطة بحسابك</h3><p>أنشئ شركة أولاً أو اطلب دعوة من مالك الشركة.</p><Link href="/companies" className="project-button">إدارة الشركات ←</Link></section>:<>
- <section className="project-card detail-card"><div className="section-title"><span className="section-icon">▦</span><div><h3>إنشاء تقدير كميات جديد</h3><p>القيم الافتراضية للمعدلات توضيحية ويمكن تعديلها حسب المخططات والمواصفات.</p></div></div>
+ <section id="basic-estimate" className="project-card detail-card"><div className="section-title"><span className="section-icon">▦</span><div><h3>إنشاء تقدير كميات جديد</h3><p>القيم الافتراضية للمعدلات توضيحية ويمكن تعديلها حسب المخططات والمواصفات.</p></div></div>
  <form action={createEngineeringEstimate} className="project-form">
  <label>الشركة<select name="company_id" required defaultValue={companies[0].id}>{companies.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
  <label>المشروع المرتبط (اختياري)<select name="project_id" defaultValue=""><option value="">تقدير مستقل</option>{(projects||[]).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
@@ -64,9 +70,9 @@ export default async function EngineeringPage({searchParams}:{searchParams:Promi
  </section>
  <section className="project-card" style={{marginTop:18}}><h3>ملاحظة هندسية مهمة</h3><p>هذا الإصدار يقدم تقديراً أولياً مبسطاً للخرسانة والأسمنت والبلوك فقط. لا يغني عن المخططات الإنشائية والمعمارية، ولا يتضمن الحديد أو الحفر أو التشطيبات أو العمالة أو المعدات. يجب مراجعة الكميات والأسعار بواسطة مهندس مختص قبل اعتمادها.</p></section>
 
- <section className="project-card detail-card" style={{marginTop:18}}>
+ <section id="estimate-records" className="project-card detail-card" style={{marginTop:18}}>
   <div className="section-title"><span className="section-icon">⌖</span><div><h3>الحصر التفصيلي للعناصر الإنشائية</h3><p>حساب كميات هندسية من أبعاد العناصر المدخلة، مع إظهار معادلة كل بند وأساس القياس.</p></div></div>
-  <form action={createStructuralTakeoffEstimate} className="project-form">
+  <form id="structural-takeoff" action={createStructuralTakeoffEstimate} className="project-form">
    <label>الشركة<select name="company_id" required defaultValue={companies[0].id}>{companies.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
    <label>المشروع<select name="project_id" defaultValue=""><option value="">حصر مستقل</option>{(projects||[]).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
    <label>عنوان الحصر<input name="title" required minLength={2} defaultValue="حصر العناصر الإنشائية - المرحلة الأولى"/></label>
@@ -99,7 +105,7 @@ export default async function EngineeringPage({searchParams}:{searchParams:Promi
   <p>المعادلات: حجم الخرسانة = العدد × الأبعاد. وزن الحديد النظري = إجمالي الطول × (القطر² ÷ 162). الشدات محسوبة للأوجه الموضحة في أساس كل بند. لا تشمل هذه النسخة خصم الفتحات أو معالجة تقاطعات العناصر تلقائياً.</p>
  </section>
 \n
- <section className="project-card detail-card trade-workspace" style={{marginTop:20}}>
+ <section id="trade-takeoff" className="project-card detail-card trade-workspace" style={{marginTop:20}}>
   <div className="section-title"><span className="section-icon">⌂</span><div><h3>حصر بقية تخصصات المشروع</h3><p>المباني والتشطيبات والسباكة والكهرباء والتكييف والأعمال الخارجية في سجل BOQ موحد.</p></div></div>
   <div className="trade-intro"><strong>مساحة عمل متعددة التخصصات</strong><span>أدخل القياسات الإجمالية المتاحة؛ البنود التي تتركها صفراً لن تظهر في جدول الكميات.</span></div>
   <form action={createTradeTakeoffEstimate} className="project-form trade-form">
