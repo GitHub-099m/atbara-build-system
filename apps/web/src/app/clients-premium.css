@@ -1,0 +1,120 @@
+/* Client workspace visual layer */
+.project-shell:has(.company-section) .project-hero {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background: linear-gradient(125deg, #102f39 0%, #14515a 58%, #18766f 100%);
+  border: 1px solid rgba(105, 220, 199, .24);
+  box-shadow: 0 22px 55px rgba(12, 55, 62, .16);
+}
+.project-shell:has(.company-section) .project-hero::after {
+  content: "CLIENTS / 01";
+  position: absolute;
+  left: 28px;
+  bottom: 18px;
+  color: rgba(226, 255, 249, .34);
+  font: 700 11px/1.2 ui-monospace, monospace;
+  letter-spacing: .18em;
+}
+.project-shell:has(.company-section) .company-section {
+  position: relative;
+  margin-top: 28px;
+  padding: clamp(16px, 3vw, 28px);
+  border: 1px solid rgba(21, 91, 91, .12);
+  border-radius: 26px;
+  background: linear-gradient(145deg, rgba(255,255,255,.96), rgba(241,249,247,.92));
+  box-shadow: 0 18px 48px rgba(19, 58, 61, .07);
+}
+.project-shell:has(.company-section) .company-heading {
+  padding-bottom: 18px;
+  border-bottom: 1px solid rgba(18, 87, 87, .12);
+}
+.project-shell:has(.company-section) .company-mark {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 15px;
+  color: #e5fff8;
+  background: linear-gradient(145deg, #176a69, #22a18b);
+  box-shadow: 0 8px 22px rgba(22, 119, 105, .2);
+}
+.project-shell:has(.company-section) .project-content-grid {
+  align-items: start;
+  gap: 20px;
+}
+.project-shell:has(.company-section) .project-card {
+  border: 1px solid rgba(23, 100, 96, .12);
+  border-radius: 20px;
+  box-shadow: 0 12px 30px rgba(17, 59, 63, .055);
+}
+.project-shell:has(.company-section) .project-form label {
+  display: grid;
+  gap: 8px;
+  color: #31545a;
+  font-weight: 650;
+}
+.project-shell:has(.company-section) .project-form input,
+.project-shell:has(.company-section) .project-form textarea {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid #d7e6e3;
+  border-radius: 12px;
+  background: #fbfefd;
+  color: #173b42;
+  padding: 12px 14px;
+  outline: none;
+  transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
+}
+.project-shell:has(.company-section) .project-form input:focus,
+.project-shell:has(.company-section) .project-form textarea:focus {
+  border-color: #239786;
+  background: #fff;
+  box-shadow: 0 0 0 4px rgba(35, 151, 134, .12);
+}
+.project-shell:has(.company-section) .project-form .project-button {
+  min-height: 46px;
+  border: 0;
+  border-radius: 13px;
+  background: linear-gradient(110deg, #176b68, #209d86);
+  box-shadow: 0 9px 20px rgba(24, 127, 112, .18);
+}
+.project-shell:has(.company-section) .project-item {
+  border: 1px solid rgba(23, 100, 96, .10);
+  border-radius: 16px;
+  background: linear-gradient(120deg, #fff, #f7fbfa);
+  transition: transform .18s ease, box-shadow .18s ease;
+}
+.project-shell:has(.company-section) .project-item:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 24px rgba(17, 59, 63, .08);
+}
+.project-shell:has(.company-section) .client-notes {
+  margin-top: 10px;
+  padding: 11px 13px;
+  border-right: 3px solid #2a9b88;
+  border-radius: 10px 0 0 10px;
+  background: #eef8f5;
+}
+.project-shell:has(.company-section) .client-notes p {
+  margin: 5px 0 0;
+  color: #547077;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 700px) {
+  .project-shell:has(.company-section) .project-content-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .project-shell:has(.company-section) .company-section {
+    padding: 14px;
+    border-radius: 20px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .project-shell:has(.company-section) .project-item,
+  .project-shell:has(.company-section) .project-form input,
+  .project-shell:has(.company-section) .project-form textarea {
+    transition: none;
+  }
+  .project-shell:has(.company-section) .project-item:hover { transform: none; }
+}

@@ -1,0 +1,37 @@
+/* Atbara project workspace - engineering command dashboard */
+.project-shell{position:relative;isolation:isolate}
+.project-shell:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 12% 18%,#d8e9d944,transparent 33%),radial-gradient(ellipse at 88% 68%,#e8d9b322,transparent 32%)}
+.project-header{backdrop-filter:blur(14px)}
+.project-hero{isolation:isolate}
+.project-hero:before{content:"";position:absolute;z-index:-1;inset:0;opacity:.2;background:linear-gradient(30deg,transparent 48%,#ffffff 49%,transparent 50%),linear-gradient(150deg,transparent 48%,#ffffff 49%,transparent 50%);background-size:56px 56px}
+.project-hero:after{animation:survey-drift 18s linear infinite}
+.project-eyebrow{display:inline-flex;align-items:center;gap:8px}
+.project-eyebrow:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;box-shadow:0 0 0 4px #e5bf7222}
+.company-section{position:relative;overflow:hidden}
+.company-section:before{content:"";position:absolute;top:0;right:0;width:120px;height:120px;pointer-events:none;border-radius:0 0 0 100%;background:linear-gradient(135deg,#e6f0e8aa,transparent)}
+.company-heading,.project-stats,.project-content-grid{position:relative;z-index:1}
+.stat-card{min-height:106px;display:flex;flex-direction:column;justify-content:center}
+.stat-card span{font-weight:700}
+.stat-card strong{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.project-card{min-width:0}
+.project-form label{line-height:1.7}
+.project-form input,.project-form select,.project-form textarea{max-width:100%;min-height:47px}
+.project-form input[type=number]{direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
+.project-button:focus-visible,.project-link:focus-visible,.project-item-link:focus-visible,.top-link:focus-visible{outline:3px solid #d6a343;outline-offset:3px}
+.project-item{position:relative;overflow:hidden}
+.project-item:before{content:"";position:absolute;right:0;top:0;bottom:0;width:3px;background:#c6a15b;transform:scaleY(0);transform-origin:center;transition:transform .2s}
+.project-item:hover:before{transform:scaleY(1)}
+.project-item-info{flex:1}
+.project-item-info small{line-height:1.85}
+.project-item-link{display:inline-flex;align-items:center;gap:7px}
+.project-item-link:after{content:"↗";font-size:11px;opacity:.55}
+.empty-projects span{display:inline-grid;place-items:center;width:62px;height:62px;border-radius:19px;background:#edf5ef;color:#1d7856}
+.form-note{border-right:3px solid #d6a343}
+@keyframes survey-drift{from{transform:translateX(0)}to{transform:translateX(-24px)}}
+@media(max-width:720px){
+ .project-hero:after{left:12px;bottom:12px;font-size:15px}
+ .company-section:before{width:75px;height:75px}
+ .stat-card{min-height:88px}
+ .project-item-info{overflow-wrap:anywhere}
+}
+@media(prefers-reduced-motion:reduce){.project-hero:after{animation:none}.project-item:before{transition:none}}

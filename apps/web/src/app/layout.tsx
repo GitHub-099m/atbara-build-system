@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import "./projects-premium.css";
+import "./clients-premium.css";
 
 export const metadata: Metadata = {
-  title: "منصة حاسبة البناء | عطبرة",
-  description: "إدارة مشاريع البناء وحصر الكميات والتكاليف",
+  title: "منصة إدارة مشاريع البناء | عطبرة",
+  description: "إدارة مشاريع البناء والمراحل والتنفيذ والمقاولين والتكاليف في منصة هندسية موحدة للسوق السوداني",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
