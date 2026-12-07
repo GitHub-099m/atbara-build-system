@@ -9,6 +9,8 @@ export type AiActionState = {
   provider?: string;
   model?: string;
   text?: string;
+  companyId?: string;
+  projectId?: string;
 };
 
 const AI_ALLOWED_ROLES = ["owner", "admin", "manager", "engineer", "supervisor"];
@@ -22,8 +24,15 @@ export async function askCompanyAi(
   if (!user) return { ok: false, message: "سجّل الدخول أولاً." };
 
   const companyId = String(formData.get("company_id") || "");
+  const projectId = String(formData.get("project_id") || "");
   const prompt = String(formData.get("prompt") || "").trim();
   const requestedProvider = String(formData.get("provider") || "gemini");
+  const taskCode = String(formData.get("engineering_task") || "");
+  const engineeringTasks: Record<string, string> = {
+    boq: "إعداد جدول كميات BOQ", cost: "تحليل التكلفة والتسعير", structural: "حصر العناصر الإنشائية",
+    materials: "حساب احتياجات المواد", review: "مراجعة الحسابات أو جدول الكميات", method: "شرح معادلة أو طريقة الحصر",
+  };
+  const engineeringTask = engineeringTasks[taskCode] || "";
 
   if (!/^[0-9a-f-]{36}$/i.test(companyId)) {
     return { ok: false, message: "الشركة المحددة غير صالحة." };
@@ -68,12 +77,20 @@ export async function askCompanyAi(
     // Load a small, read-only snapshot scoped to this company and the
     // authenticated user's RLS permissions. Never include client contact data.
     let companyContext = "لم تتوفر بيانات مشاريع الشركة في هذا الطلب.";
-    const { data: projects, error: projectsError } = await supabase
+    let projectsQuery = supabase
       .from("projects")
       .select("id,name,location,status,start_date,end_date,built_area,floors,building_type")
       .eq("company_id", companyId)
-      .order("created_at", { ascending: false })
-      .limit(12);
+      .order("created_at", { ascending: false });
+    if (projectId) projectsQuery = projectsQuery.eq("id", projectId);
+    const { data: projects, error: projectsError } = await projectsQuery.limit(12);
+    if (projectId && (!projects || projects.length === 0)) {
+      await supabase.from("ai_usage_events").update({
+        status: "failed",
+        completed_at: new Date().toISOString(),
+      }).eq("id", usageId);
+      return { ok: false, message: "المشروع المحدد غير موجود ضمن الشركة أو لا تملك صلاحية الوصول إليه." };
+    }
 
     if (!projectsError && projects) {
       const projectIds = projects.map((project) => project.id);
@@ -134,6 +151,11 @@ export async function askCompanyAi(
     }
 
     const contextualPrompt = [
+      "أنت تعمل الآن كمساعد متخصص في الحسابات الهندسية وحصر الكميات والتكاليف ضمن Atbara Build System.",
+      engineeringTask ? `نوع المهمة المطلوبة: ${engineeringTask}.` : "المهمة: مساعدة هندسية عامة.",
+      "أخرج جدولاً منظماً عند ملاءمة المهمة يتضمن: البند، المعادلة، المدخلات، الكمية، الوحدة، سعر الوحدة إن توفر، الإجمالي، والافتراضات.",
+      ["boq", "cost", "structural", "materials"].includes(taskCode) ? "لهذه المهمة أخرج JSON صالحاً فقط دون Markdown أو أسوار كود، بالشكل التالي: {\"title\":\"عنوان التقدير\",\"currency\":\"SDG\",\"items\":[{\"item_name\":\"اسم البند\",\"formula\":\"المعادلة\",\"inputs\":\"المدخلات\",\"quantity\":0,\"unit\":\"الوحدة\",\"unit_price\":0,\"assumptions\":\"الافتراضات أو البيانات الناقصة\"}]}. استخدم أرقاماً فقط في quantity وunit_price. إذا لم تتوفر كمية مؤكدة اجعل quantity صفراً واشرح النقص، ولا تخترع سعراً واجعل unit_price صفراً. لا تضف إجماليات موثوقة؛ سيعاد حسابها من الكميات والأسعار بعد المراجعة." : "يمكنك الإجابة بصيغة شرح منظم وواضح.",
+      "لا تخترع أبعاداً أو أسعار سوق سودانية أو معاملات تصميم. إذا غابت البيانات فاذكرها بوضوح وقدّم معادلة قابلة للتعبئة بدلاً من رقم متخيل. افصل بين الحصر الكمي والتصميم الإنشائي؛ لا تعتمد تسليحاً أو أماناً إنشائياً دون مخططات وكود ومراجعة مهندس.",
       "طلب عضو الشركة:",
       prompt,
       "",
@@ -161,6 +183,8 @@ export async function askCompanyAi(
       provider: result.provider,
       model: result.model,
       text: result.text,
+      companyId,
+      projectId,
     };
   } catch (error) {
     const { error: finishError } = await supabase
