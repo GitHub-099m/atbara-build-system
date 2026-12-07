@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 const MAX = Number.MAX_SAFE_INTEGER;
-const allowedRoles = ["owner", "admin", "manager", "engineer", "supervisor"];
+const allowedRoles = ["owner", "admin", "manager", "engineer"];
 
 export async function saveAiEngineeringEstimate(formData: FormData) {
   const supabase = await createClient();
