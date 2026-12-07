@@ -10,3 +10,7 @@ coverage
 !packages/engineering/
 !packages/engineering/src/
 !packages/engineering/src/trade-takeoff.ts
+
+# Protect local environment variants from Git
+**/.env.local*
+**/.env.*.local

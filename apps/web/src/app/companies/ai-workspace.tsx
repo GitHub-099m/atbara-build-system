@@ -25,14 +25,15 @@ export default function AiWorkspace({
       </div>
 
       <div role="note" style={{ margin: "12px 0", padding: "12px 14px", borderRadius: 10, background: "rgba(28,130,112,.07)", lineHeight: 1.8 }}>
-        <strong>إعداد الخدمة:</strong> لا يُطلب من أعضاء الشركة إدخال مفاتيح API. يضبط مالك المنصة مفتاح المزود مرة واحدة في إعدادات الخادم، وتُحفظ المفاتيح خارج المتصفح. إذا لم تكن الخدمة مهيأة بعد فسيظهر تنبيه واضح بدلاً من مطالبة المستخدم بمفتاح شخصي.
+        <strong>إعداد الخدمة:</strong> Gemini متاح عبر مفتاح المنصة المحفوظ في الخادم. لا يُطلب من أعضاء الشركة إدخال مفاتيح API شخصية، وتبقى المفاتيح خارج المتصفح.
       </div>
 
       <form action={action} className="project-form">
         <input type="hidden" name="company_id" value={companyId} />
         <label>
           نموذج الذكاء الاصطناعي
-          <select name="provider" defaultValue="openai">
+          <select name="provider" defaultValue="gemini">
+            <option value="gemini">Gemini · Google</option>
             <option value="openai">ChatGPT · OpenAI</option>
             <option value="anthropic">Claude · Anthropic</option>
           </select>
@@ -64,7 +65,9 @@ export default function AiWorkspace({
           className="project-item"
           style={{ display: "block", marginTop: 14, whiteSpace: "pre-wrap", lineHeight: 1.9, overflowWrap: "anywhere" }}
         >
-          <strong>{state.provider === "openai" ? "ChatGPT" : "Claude"} · {state.model}</strong>
+          <strong>
+            {state.provider === "openai" ? "ChatGPT" : state.provider === "anthropic" ? "Claude" : "Gemini"} · {state.model}
+          </strong>
           <p style={{ marginTop: 10 }}>{state.text}</p>
           <small>مخرجات استشارية للمراجعة، وليست اعتماداً هندسياً أو أمراً لتنفيذ تغييرات تلقائية.</small>
         </article>

@@ -40,25 +40,37 @@ async function request(body) {
 }
 
 function safeProjectPath(relativePath) {
-    if (typeof relativePath !== "string" || !relativePath.trim())
-      throw new Error("مسار الملف غير صالح");
+  if (typeof relativePath !== "string" || !relativePath.trim())
+    throw new Error("مسار الملف غير صالح");
 
-    const target = path.resolve(root, relativePath);
-    if (target !== root && !target.startsWith(root + path.sep))
-      throw new Error("الوصول خارج مجلد المشروع ممنوع");
+  const target = path.resolve(root, relativePath);
+  if (target !== root && !target.startsWith(root + path.sep))
+    throw new Error("الوصول خارج مجلد المشروع ممنوع");
 
-    const parts = path.relative(root, target).split(path.sep);
-    const blocked = [".git", "node_modules", ".next", ".config",
-      "secrets", "credentials"];
+  const parts = path.relative(root, target).split(path.sep).filter(Boolean);
+  const blocked = [".git", "node_modules", ".next", ".config",
+    "secrets", "credentials"];
 
-    if (parts.some(part =>
-      blocked.includes(part) ||
-      /^\.env($|\.)/.test(part) ||
-      /supabase-token/i.test(part)
-    )) throw new Error("الوصول إلى ملف أو مجلد محمي ممنوع");
+  if (parts.some(part =>
+    blocked.includes(part) ||
+    /^\.env($|\.)/.test(part) ||
+    /supabase-token/i.test(part)
+  )) throw new Error("الوصول إلى ملف أو مجلد محمي ممنوع");
 
-    return target;
+  let current = root;
+  for (const part of parts) {
+    current = path.join(current, part);
+    try {
+      if (fs.lstatSync(current).isSymbolicLink())
+        throw new Error("الوصول عبر الروابط الرمزية ممنوع");
+    } catch (error) {
+      if (error.code === "ENOENT") break;
+      throw error;
+    }
   }
+
+  return target;
+}
 
 function runAllowedCommand(command, payload = {}) {
   if (command === "ATBARA:PING") return "PONG - Termux connected";
@@ -168,7 +180,8 @@ function runAllowedCommand(command, payload = {}) {
       ":(glob)**/*.bak",
       ":(glob)**/*.before-*",
       ":(glob)**/*.pre-*",
-      ":(glob)**/page.tsx.bridge-backup"
+      ":(glob)**/page.tsx.bridge-backup",
+      "apps/web/src/app/projects/[id]/execution/layout.tsx"
     ];
     const reset = spawnSync("git", ["reset", "-q", "HEAD", "--", ...patterns], {
       cwd: root, encoding: "utf8", timeout: 10000
@@ -191,6 +204,38 @@ function runAllowedCommand(command, payload = {}) {
   const log = run(["log", "-1", "--oneline"]);
   const status = run(["status", "--short"]);
   return "BRANCH: " + (branch.stdout || "").trim() + "\nHEAD: " + (head.stdout || "").trim() + "\nORIGIN_MAIN: " + (upstream.stdout || "").trim() + "\nLATEST_COMMIT: " + (log.stdout || "").trim() + "\nWORKTREE:\n" + (status.stdout || "clean").trim() + "\nPUSH_SYNC: " + (head.stdout.trim() && head.stdout.trim() === upstream.stdout.trim() ? "YES" : "NO");
+}
+
+if (command === "ATBARA:GIT_STAGE") {
+  const paths = [
+    ".gitignore",
+    "apps/web/src/app/companies/ai-actions.ts",
+    "apps/web/src/app/companies/ai-workspace.tsx",
+    "apps/web/src/lib/ai-providers.ts",
+    "apps/web/src/app/finance/actions.ts",
+    "apps/web/src/app/finance/page.tsx",
+    "apps/web/src/app/projects/[id]/execution/actions.ts",
+    "apps/web/src/app/projects/[id]/execution/execution.module.css",
+    "scripts/supabase-bridge.js"
+  ];
+  const add = spawnSync("git", ["add", "--", ...paths], {
+    cwd: root, encoding: "utf8", timeout: 20000
+  });
+  if (add.error) throw add.error;
+  if (add.status !== 0) throw new Error(add.stderr || "Git add failed");
+  const names = spawnSync("git", ["diff", "--cached", "--name-only"], {
+    cwd: root, encoding: "utf8", timeout: 10000
+  });
+  const stat = spawnSync("git", ["diff", "--cached", "--stat"], {
+    cwd: root, encoding: "utf8", timeout: 10000
+  });
+  const check = spawnSync("git", ["diff", "--cached", "--check"], {
+    cwd: root, encoding: "utf8", timeout: 10000
+  });
+  if (names.error || stat.error || check.error) throw names.error || stat.error || check.error;
+  if (names.status !== 0 || stat.status !== 0 || check.status !== 0)
+    throw new Error("Staged diff validation failed: " + (check.stderr || check.stdout));
+  return "STAGED PATHS:\\n" + (names.stdout || "") + "\\nSTAGED SUMMARY:\\n" + (stat.stdout || "No staged changes");
 }
 
 if (command === "ATBARA:GIT_COMMIT_PUSH") {

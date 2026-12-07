@@ -28,13 +28,15 @@ async function authorized(projectId: string, allowedRoles?: string[]) {
 
 function refresh(id: string) {
   revalidatePath("/projects/" + id + "/execution");
+  revalidatePath("/projects/" + id);
+  revalidatePath("/projects");
 }
 
 export async function createStage(fd: FormData) {
   const projectId = String(fd.get("project_id") || "");
   const name = String(fd.get("name") || "").trim();
   const description = String(fd.get("description") || "").trim();
-  if (!name) throw new Error("أدخل اسم المرحلة");
+  if (!name || name.length > 160 || description.length > 2000) throw new Error("راجع اسم المرحلة ووصفها");
   const { supabase } = await authorized(projectId, ["owner", "admin", "manager"]);
   const { data: last, error: readError } = await supabase
     .from("project_stages").select("sort_order").eq("project_id", projectId)
@@ -56,7 +58,7 @@ export async function createTask(fd: FormData) {
   const mode = String(fd.get("execution_mode") || "direct");
   const contractorId = String(fd.get("assigned_company_id") || "") || null;
   const budget = Number(fd.get("budget") || 0);
-  if (!name || !stageId) throw new Error("أدخل بيانات العمل");
+  if (!name || name.length > 160 || !stageId || description.length > 5000) throw new Error("راجع بيانات العمل");
   if (!Number.isFinite(budget) || budget < 0) throw new Error("الميزانية غير صحيحة");
   if (!["direct", "subcontractor"].includes(mode)) throw new Error("طريقة التنفيذ غير صحيحة");
   if ((mode === "direct" && contractorId) || (mode === "subcontractor" && !contractorId)) {
@@ -77,6 +79,8 @@ export async function createTask(fd: FormData) {
   const { error } = await supabase.from("project_tasks").insert({
     project_id: projectId, stage_id: stageId, name, description: description || null,
     execution_mode: mode, assigned_company_id: contractorId, budget, created_by: user.id,
+    // Manually assigned subcontractor work must enter the same awarded state as a winning bid.
+    bidding_status: mode === "subcontractor" ? "awarded" : "closed",
   });
   if (error) throw new Error(error.message);
   refresh(projectId);
@@ -118,21 +122,23 @@ export async function createTasksFromEstimate(fd: FormData) {
   if (existing?.length) throw new Error("سبق ترحيل بنود هذا التقدير إلى خطة التنفيذ؛ لن نكررها.");
   const tasks = rows.map((item, index) => {
     const code = String(item.code || index + 1);
-    const description = String(item.description || "بند حصر كميات");
+    const description = String(item.description || "بند حصر كميات").trim();
     const category = /خرسانة|اسمنت|أسمنت|حديد|هيكل/.test(description) ? "الخرسانة والهيكل الإنشائي"
       : /بلوك|مباني|حوائط/.test(description) ? "المباني والبلوك" : "أعمال أخرى";
     return {
-      project_id: projectId, stage_id: stageId, name: description,
+      project_id: projectId, stage_id: stageId, name: description || "بند حصر كميات",
       description: "مرحل من التقدير: " + estimate.title,
-      execution_mode: "direct", budget: Number(item.total || 0),
-      quantity: Number(item.quantity || 0), unit: String(item.unit || ""),
+      execution_mode: "direct", budget: Number(item.total ?? 0),
+      quantity: Number(item.quantity), unit: String(item.unit || ""),
       trade_category: category,
       specifications: marker + code + " | " + String(item.formula || "") + " | " + String(item.basis || ""),
       created_by: user.id,
     };
   });
-  if (tasks.some(task => !Number.isFinite(task.quantity) || task.quantity < 0 || !Number.isFinite(task.budget) || task.budget < 0)) {
-    throw new Error("يتضمن التقدير كمية أو تكلفة غير صالحة.");
+  if (tasks.some(task => !Number.isFinite(task.quantity) || task.quantity <= 0 ||
+      !Number.isFinite(task.budget) || task.budget < 0 || task.name.length > 160 ||
+      task.unit.length > 30 || task.specifications.length > 5000)) {
+    throw new Error("يتضمن التقدير كمية أو تكلفة أو بيانات بند غير صالحة.");
   }
   const { error: insertError } = await supabase.from("project_tasks").insert(tasks);
   if (insertError) throw new Error(insertError.message);

@@ -1,6 +1,6 @@
 import "server-only";
 
-export type AiProvider = "openai" | "anthropic";
+export type AiProvider = "openai" | "anthropic" | "gemini";
 
 export interface AiProviderResult {
   provider: AiProvider;
@@ -64,7 +64,7 @@ async function readError(response: Response): Promise<string> {
 
 async function callOpenAI(prompt: string): Promise<AiProviderResult> {
   const apiKey = requiredEnv("OPENAI_API_KEY");
-  const model = requiredEnv("OPENAI_MODEL");
+  const model = process.env.OPENAI_MODEL?.trim() || "gpt-5.4-mini";
   const response = await fetch("https://api.openai.com/v1/responses", {
     method: "POST",
     headers: {
@@ -105,7 +105,7 @@ async function callOpenAI(prompt: string): Promise<AiProviderResult> {
 
 async function callAnthropic(prompt: string): Promise<AiProviderResult> {
   const apiKey = requiredEnv("ANTHROPIC_API_KEY");
-  const model = requiredEnv("ANTHROPIC_MODEL");
+  const model = process.env.ANTHROPIC_MODEL?.trim() || "claude-haiku-5-5";
   const response = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: {
@@ -137,6 +137,44 @@ async function callAnthropic(prompt: string): Promise<AiProviderResult> {
   return { provider: "anthropic", model, text: text.slice(0, MAX_OUTPUT_CHARS) };
 }
 
+async function callGemini(prompt: string): Promise<AiProviderResult> {
+  const apiKey = requiredEnv("GEMINI_API_KEY");
+  const model = process.env.GEMINI_MODEL?.trim() || "gemini-3.8-flash";
+  const response = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+    {
+      method: "POST",
+      headers: {
+        "x-goog-api-key": apiKey,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+        contents: [{ role: "user", parts: [{ text: prompt }] }],
+        generationConfig: { maxOutputTokens: 1200 },
+      }),
+      signal: AbortSignal.timeout(requestTimeout()),
+      cache: "no-store",
+    },
+  );
+
+  if (!response.ok) throw new Error(`Gemini: ${await readError(response)}`);
+
+  const body = (await response.json()) as {
+    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+    promptFeedback?: { blockReason?: string };
+  };
+  const text = (body.candidates?.[0]?.content?.parts || [])
+    .map((part) => part.text || "")
+    .join("\n");
+
+  if (!text.trim()) {
+    const reason = body.promptFeedback?.blockReason;
+    throw new Error(reason ? `رفض Gemini الطلب: ${reason}` : "لم يُرجع Gemini نصاً قابلاً للعرض.");
+  }
+  return { provider: "gemini", model, text: text.slice(0, MAX_OUTPUT_CHARS) };
+}
+
 /** Server-only adapter. Authenticate and authorize before calling. */
 export async function runAiProvider(
   provider: AiProvider,
@@ -145,5 +183,6 @@ export async function runAiProvider(
   const prompt = validatePrompt(rawPrompt);
   if (provider === "openai") return callOpenAI(prompt);
   if (provider === "anthropic") return callAnthropic(prompt);
+  if (provider === "gemini") return callGemini(prompt);
   throw new Error("مزود الذكاء الاصطناعي غير مدعوم.");
 }
