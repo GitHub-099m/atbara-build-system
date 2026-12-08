@@ -4,6 +4,7 @@ const fs = require("fs");
 const path = require("path");
 const os = require("os");
 const crypto = require("crypto");
+const readline = require("readline/promises");
 const { execFileSync } = require("child_process");
 
 const ROOT = path.resolve(os.homedir(), "atbara-build-system");
@@ -256,11 +257,27 @@ async function main() {
         let status = "completed";
         let result;
 
+        const terminal = readline.createInterface({
+          input: process.stdin,
+          output: process.stdout
+        });
+
         try {
-          result = handle(item.command, item.payload || {});
+          const answer = await terminal.question(
+            "هل توافق على تنفيذ هذه المهمة؟ (yes/no): "
+          );
+
+          if (!["yes", "y"].includes(answer.trim().toLowerCase())) {
+            status = "failed";
+            result = "تم رفض المهمة محلياً ولم يتم تنفيذها.";
+          } else {
+            result = handle(item.command, item.payload || {});
+          }
         } catch (error) {
           status = "failed";
           result = error.message || String(error);
+        } finally {
+          terminal.close();
         }
 
         await request({
