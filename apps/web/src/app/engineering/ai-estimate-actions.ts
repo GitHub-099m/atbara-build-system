@@ -65,7 +65,8 @@ export async function saveAiEngineeringEstimate(formData: FormData) {
     }
     subtotal += total;
     return { code: `AI-${index + 1}`, description: item_name, item_name,
-      formula, inputs, assumptions, quantity, unit, unit_price, total };
+      formula, basis: [inputs, assumptions].filter(Boolean).join(" — "),
+      inputs, assumptions, quantity, unit, unit_price, total };
   });
 
   const { error } = await supabase.from("estimates").insert({
