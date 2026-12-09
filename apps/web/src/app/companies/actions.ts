@@ -9,9 +9,15 @@ export async function createCompany(formData: FormData) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
   const name = String(formData.get("name") || "").trim();
-  const slug = String(formData.get("slug") || "").trim();
-  if (name.length < 2) throw new Error("أدخل اسم الشركة بصورة صحيحة");
-  const { error } = await supabase.rpc("create_company_with_owner", { p_name: name, p_slug: slug || null });
+  const rawSlug = String(formData.get("slug") || "").trim();
+  const slug = rawSlug ? rawSlug.toLowerCase() : null;
+  if (name.length < 2 || name.length > 160) {
+    throw new Error("اسم الشركة يجب أن يكون بين حرفين و160 حرفاً");
+  }
+  if (slug && (slug.length > 80 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug))) {
+    throw new Error("معرّف الشركة يجب أن يحتوي على أحرف إنجليزية صغيرة وأرقام وشرطات بين الكلمات فقط");
+  }
+  const { error } = await supabase.rpc("create_company_with_owner", { p_name: name, p_slug: slug });
   if (error) throw new Error(error.message);
   revalidatePath("/companies"); revalidatePath("/");
   redirect("/companies?created=1");

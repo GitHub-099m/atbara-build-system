@@ -14,3 +14,18 @@ coverage
 # Protect local environment variants from Git
 **/.env.local*
 **/.env.*.local
+
+# Keep local recovery snapshots out of release commits
+*.bridge-backup
+*.before-restore
+*.before-full-restore
+*.pre-home-restore
+*.pre-restore
+*.syntax-error-backup
+*.bak
+
+# This workspace uses pnpm; do not mix in npm's generated lockfile
+package-lock.json
+
+# Ignore the temporary migration filename; the matching applied version is 20261209090723.
+supabase/migrations/20261209091500_support_direct_contractor_task_payments.sql

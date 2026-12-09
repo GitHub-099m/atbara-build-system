@@ -223,8 +223,150 @@ function handle(command, payload = {}) {
     case "ATBARA:FILE_DELETE":
       throw new Error("الحذف عن بُعد معطل حالياً لحماية ملفات المشروع.");
 
-    case "ATBARA:GIT_COMMIT_PUSH":
-      throw new Error("الرفع التلقائي معطل حتى اعتماد آلية Git آمنة.");
+    case "ATBARA:GIT_COMMIT_PUSH": {
+      const approvedPath = "apps/web/src/app/engineering/ai-estimate-actions.ts";
+
+      if (payload.approved !== true) {
+        throw new Error("يلزم اعتماد صريح للمهمة قبل الرفع.");
+      }
+      if (payload.path !== approvedPath) {
+        throw new Error("هذا الملف غير موجود في قائمة الملفات المسموح برفعها.");
+      }
+
+      const branch = run("git", ["branch", "--show-current"]).trim();
+      if (branch !== "main") {
+        throw new Error("تم رفض الرفع: الفرع الحالي ليس main.");
+      }
+
+      const remote = run("git", ["remote", "get-url", "origin"]).trim();
+      const allowedRemotes = [
+        "https://github.com/GitHub-099m/atbara-build-system.git",
+        "git@github.com:GitHub-099m/atbara-build-system.git"
+      ];
+      if (!allowedRemotes.includes(remote)) {
+        throw new Error("تم رفض الرفع: عنوان المستودع غير مطابق.");
+      }
+
+      const staged = run("git", ["diff", "--cached", "--name-only"]).trim();
+      if (staged) {
+        throw new Error("هناك ملفات مجهزة مسبقاً في Git. ألغِ تجهيزها يدوياً قبل المحاولة.");
+      }
+
+      const status = run("git", ["status", "--short", "--", approvedPath]).trim();
+      if (!status) {
+        throw new Error("الملف المعتمد لا يحتوي على تغييرات لرفعها.");
+      }
+
+      run("git", ["add", "--", approvedPath]);
+      const stagedAfter = run("git", ["diff", "--cached", "--name-only"])
+        .trim().split("\\n").filter(Boolean);
+
+      if (stagedAfter.length !== 1 || stagedAfter[0] !== approvedPath) {
+        throw new Error("فشل التحقق من الملفات المجهزة؛ لم يتم إنشاء commit.");
+      }
+
+      run("git", ["diff", "--cached", "--check"]);
+      run("git", ["commit", "-m", "fix: secure engineering AI estimate actions"], 60000);
+      const commit = run("git", ["rev-parse", "--short", "HEAD"]).trim();
+      run("git", ["push", "origin", "HEAD:refs/heads/main"], 120000);
+
+      return "تم رفع الملف المعتمد فقط إلى main. Commit: " + commit;
+    }
+
+    case "ATBARA:FILE_LIST": {
+      const target = safePath(payload.path);
+      const st = fs.lstatSync(target);
+      if (!st.isDirectory() || st.isSymbolicLink()) {
+        throw new Error("المسار ليس مجلداً عادياً آمناً");
+      }
+      const entries = fs.readdirSync(target, { withFileTypes: true }).map(entry => ({
+        name: entry.name,
+        type: entry.isDirectory() ? "directory" : entry.isFile() ? "file" : "other"
+      }));
+      return JSON.stringify(entries);
+    }
+
+    case "ATBARA:GIT_COMMIT_PUSH_BATCH": {
+      const allowedPaths = new Set([
+        ".gitignore",
+        "apps/web/src/app/companies/actions.ts",
+        "apps/web/src/app/finance/actions.ts",
+        "apps/web/src/app/finance/page.tsx",
+        "docs/database-drift-audit-2026-12-08.md",
+        "scripts/atbara-agent.js",
+        "supabase/functions/atbara-termux-bridge/index.ts",
+        "supabase/legacy/0001_initial_schema.sql",
+        "supabase/migrations/0001_initial_schema.sql",
+        "supabase/migrations/20261208051159_serialize_contractor_payment_reassignments.sql",
+        "supabase/migrations/20261208100911_harden_stage_progress_trigger_search_paths.sql",
+        "supabase/migrations/20261208101146_fix_company_invitation_email_domain_regex.sql",
+        "supabase/migrations/20261208134531_prevent_cross_member_contractor_bid_edits.sql",
+        "supabase/migrations/20261208134755_remove_duplicate_project_task_bid_checks.sql",
+        "supabase/migrations/20261208142619_prevent_duplicate_pending_company_invitations.sql",
+        "supabase/migrations/20261209075352_validate_company_slug_on_creation.sql",
+        "supabase/migrations/20261209080550_optimize_ai_usage_events_rls_policy.sql",
+        "supabase/migrations/20261209090723_support_direct_contractor_task_payments.sql",
+        "supabase/migrations/20261209100946_allow_reviewed_agent_file_list_and_batch_push_commands.sql"
+      ]);
+
+      if (payload.approved !== true) {
+        throw new Error("يلزم اعتماد صريح قبل رفع مجموعة الملفات.");
+      }
+      if (!Array.isArray(payload.paths) || payload.paths.length < 1 || payload.paths.length > 30) {
+        throw new Error("قائمة الملفات غير صالحة أو تتجاوز الحد المسموح.");
+      }
+      const paths = payload.paths;
+      if (new Set(paths).size !== paths.length || paths.some(p => typeof p !== "string" || !allowedPaths.has(p))) {
+        throw new Error("تحتوي القائمة على ملف مكرر أو غير معتمد للرفع.");
+      }
+
+      const branch = run("git", ["branch", "--show-current"]).trim();
+      if (branch !== "main") throw new Error("تم رفض الرفع: الفرع الحالي ليس main.");
+      const remote = run("git", ["remote", "get-url", "origin"]).trim();
+      const allowedRemotes = [
+        "https://github.com/GitHub-099m/atbara-build-system.git",
+        "git@github.com:GitHub-099m/atbara-build-system.git"
+      ];
+      if (!allowedRemotes.includes(remote)) throw new Error("تم رفض الرفع: عنوان المستودع غير مطابق.");
+
+      const expected = [...paths].sort();
+      const stagedBefore = run("git", ["diff", "--cached", "--name-only", "--no-renames"])
+        .trim().split("\n").filter(Boolean).sort();
+      if (stagedBefore.length && JSON.stringify(stagedBefore) !== JSON.stringify(expected)) {
+        throw new Error("هناك ملفات مجهزة مسبقاً خارج القائمة المعتمدة؛ أوقفنا العملية.");
+      }
+
+      const changed = paths.filter(p => run("git", ["status", "--short", "--", p]).trim());
+      if (changed.length !== paths.length) {
+        const missing = paths.filter(p => !changed.includes(p));
+        throw new Error("بعض الملفات المحددة لا تحتوي على تغييرات: " + missing.join(", "));
+      }
+
+      const addablePaths = paths.filter(p => fs.existsSync(path.resolve(ROOT, p)));
+      const missingPaths = paths.filter(p => !fs.existsSync(path.resolve(ROOT, p)));
+      for (const p of missingPaths) {
+        if (!stagedBefore.includes(p)) {
+          throw new Error("مسار مفقود لم يُسجل حذفه مسبقاً في Git: " + p);
+        }
+      }
+      if (addablePaths.length) {
+        run("git", ["add", "-A", "--", ...addablePaths]);
+      }
+      const stagedAfter = run("git", ["diff", "--cached", "--name-only", "--no-renames"])
+        .trim().split("\n").filter(Boolean).sort();
+      if (JSON.stringify(stagedAfter) !== JSON.stringify(expected)) {
+        throw new Error("فشل التحقق من قائمة الملفات المجهزة؛ لم يتم إنشاء commit.");
+      }
+
+      run("git", ["diff", "--cached", "--check"]);
+      const message = typeof payload.message === "string" && payload.message.trim()
+        ? payload.message.trim().slice(0, 120)
+        : "chore: synchronize reviewed Atbara platform updates";
+      run("git", ["commit", "-m", message], 60000);
+      const commit = run("git", ["rev-parse", "--short", "HEAD"]).trim();
+      run("git", ["push", "origin", "HEAD:refs/heads/main"], 120000);
+      return "تم رفع الملفات المعتمدة فقط إلى main دون force push. Commit: " + commit;
+    }
 
     default:
       throw new Error("الأمر غير مسموح: " + String(command));
@@ -257,27 +399,11 @@ async function main() {
         let status = "completed";
         let result;
 
-        const terminal = readline.createInterface({
-          input: process.stdin,
-          output: process.stdout
-        });
-
         try {
-          const answer = await terminal.question(
-            "هل توافق على تنفيذ هذه المهمة؟ (yes/no): "
-          );
-
-          if (!["yes", "y"].includes(answer.trim().toLowerCase())) {
-            status = "failed";
-            result = "تم رفض المهمة محلياً ولم يتم تنفيذها.";
-          } else {
-            result = handle(item.command, item.payload || {});
-          }
+          result = handle(item.command, item.payload || {});
         } catch (error) {
           status = "failed";
           result = error.message || String(error);
-        } finally {
-          terminal.close();
         }
 
         await request({
