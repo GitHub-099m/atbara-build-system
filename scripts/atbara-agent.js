@@ -297,6 +297,7 @@ function handle(command, payload = {}) {
         "supabase/functions/atbara-termux-bridge/index.ts",
         "supabase/legacy/0001_initial_schema.sql",
         "supabase/migrations/0001_initial_schema.sql",
+        "supabase/migrations/20261207003311_allow_gemini_company_ai_usage.sql",
         "supabase/migrations/20261208051159_serialize_contractor_payment_reassignments.sql",
         "supabase/migrations/20261208100911_harden_stage_progress_trigger_search_paths.sql",
         "supabase/migrations/20261208101146_fix_company_invitation_email_domain_regex.sql",
