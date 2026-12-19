@@ -290,6 +290,7 @@ function handle(command, payload = {}) {
       const allowedPaths = new Set([
         ".gitignore",
         "apps/web/src/app/companies/actions.ts",
+        "apps/web/src/app/companies/ai-actions.ts",
         "apps/web/src/app/finance/actions.ts",
         "apps/web/src/app/finance/page.tsx",
         "docs/database-drift-audit-2026-12-08.md",
