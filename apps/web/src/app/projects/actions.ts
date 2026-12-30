@@ -44,12 +44,14 @@ export async function createProject(formData: FormData) {
 
   const { data: membership } = await supabase
     .from("company_members")
-    .select("company_id")
+    .select("company_id, role")
     .eq("company_id", companyId)
     .eq("user_id", user.id)
     .maybeSingle();
 
-  if (!membership) throw new Error("ليس لديك صلاحية لهذه الشركة");
+  if (!membership || !["owner", "admin", "manager"].includes(membership.role)) {
+    throw new Error("إنشاء المشاريع متاح لمالك الشركة والمديرين المخوّلين فقط");
+  }
 
   const [clientResult, contractorResult] = await Promise.all([
     clientId
