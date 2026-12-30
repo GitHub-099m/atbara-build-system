@@ -10,7 +10,7 @@ export default async function ProjectsPage() {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return <main className="project-shell" dir="rtl"><section className="project-card"><h2>يرجى تسجيل الدخول أولاً</h2><Link href="/login" className="project-button">تسجيل الدخول</Link></section></main>;
 
-  const { data: memberships, error } = await supabase.from("company_members").select("company_id").eq("user_id", user.id);
+  const { data: memberships, error } = await supabase.from("company_members").select("company_id,role").eq("user_id", user.id);
   if (error) return <main className="project-shell" dir="rtl"><section className="project-card">تعذر تحميل الشركات: {error.message}</section></main>;
   const companyIds = [...new Set((memberships || []).map(m => m.company_id))];
   if (!companyIds.length) return <main className="project-shell" dir="rtl"><section className="project-card"><h1>إدارة المشاريع</h1><p>لا يوجد حساب شركة مرتبط بحسابك حتى الآن.</p><Link href="/" className="project-link">العودة للرئيسية</Link></section></main>;
@@ -56,6 +56,7 @@ export default async function ProjectsPage() {
             <div className="project-content-grid">
               <section className="project-card">
                 <div className="section-title"><span className="section-icon">＋</span><div><h3>إنشاء مشروع جديد</h3><p>أدخل البيانات الأساسية للبدء</p></div></div>
+                {["owner", "admin", "manager"].includes(memberships?.find(m => m.company_id === company.id)?.role || "") ? (
                 <form action={createProject} className="project-form">
                   <input type="hidden" name="company_id" value={company.id}/>
                   <label>اسم المشروع<input name="name" required placeholder="مثال: مشروع عمارة سكنية"/></label>
@@ -71,6 +72,7 @@ export default async function ProjectsPage() {
                   <label>عملة المشروع<select name="currency" defaultValue="SDG"><option value="SDG">الجنيه السوداني (SDG)</option><option value="USD">الدولار الأمريكي (USD)</option><option value="SAR">الريال السعودي (SAR)</option></select></label>
                   <button className="project-button" type="submit">حفظ المشروع ←</button>
                 </form>
+                ) : <p>إنشاء المشاريع متاح لمالك الشركة والمديرين المخوّلين فقط.</p>}
                 <p className="form-note">يمكنك إضافة التفاصيل الهندسية في الخطوات القادمة.</p>
               </section>
               <section className="project-card">
