@@ -56,6 +56,9 @@ export default async function CompaniesPage({
   const manageable = new Set(
     (memberships || []).filter((m) => ["owner", "admin"].includes(m.role)).map((m) => m.company_id),
   );
+  const assignmentManageable = new Set(
+    (memberships || []).filter((m) => ["owner", "admin", "manager"].includes(m.role)).map((m) => m.company_id),
+  );
 
   const { data: invitations } = ids.length
     ? await supabase.from("company_invitations")
@@ -169,7 +172,7 @@ export default async function CompaniesPage({
                 <span className="section-icon">⌖</span>
                 <div><h3>إسناد المشاريع للمهندسين والمشرفين</h3><p>كل مهندس أو مشرف يرى المشاريع المسندة إليه فقط.</p></div>
               </div>
-              {manageable.has(company.id) ? (
+              {assignmentManageable.has(company.id) ? (
                 companyProjects.length ? (
                   <div className="project-list">
                     {companyProjects.map((project) => {
