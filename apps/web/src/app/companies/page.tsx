@@ -63,6 +63,11 @@ export default async function CompaniesPage({
         .in("company_id", ids).eq("status", "pending").order("created_at", { ascending: false })
     : { data: [] };
 
+  const { data: clients } = ids.length
+    ? await supabase.from("clients").select("id,company_id,name,email")
+        .in("company_id", ids).order("name")
+    : { data: [] };
+
   return (
     <main className="project-shell" dir="rtl">
       <header className="project-header">
@@ -133,6 +138,7 @@ export default async function CompaniesPage({
         const mine = (memberships || []).find((m) => m.company_id === company.id);
         const members = (allMembers || []).filter((m) => m.company_id === company.id);
         const invites = (invitations || []).filter((i) => i.company_id === company.id);
+        const companyClients = (clients || []).filter((c) => c.company_id === company.id && !c.email ? true : !c.user_id);
 
         return (
           <section className="company-section" key={company.id}>
@@ -186,6 +192,16 @@ export default async function CompaniesPage({
                         <option value="supervisor">مهندس مشرف</option>
                         <option value="client">عميل</option>
                         <option value="contractor">مقاول</option>
+                      </select>
+                    </label>
+                    <label>سجل العميل (مطلوب عند اختيار دور «عميل»)
+                      <select name="client_id" defaultValue="">
+                        <option value="">اختر سجل العميل</option>
+                        {companyClients.map((client) => (
+                          <option value={client.id} key={client.id}>
+                            {client.name}{client.email ? " — " + client.email : ""}
+                          </option>
+                        ))}
                       </select>
                     </label>
                     <button className="project-button">إنشاء رابط الدعوة ←</button>
