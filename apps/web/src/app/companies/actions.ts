@@ -49,3 +49,37 @@ export async function acceptInvitation(formData: FormData) {
   revalidatePath("/companies");
   redirect("/companies?joined=1");
 }
+
+
+export async function assignProjectMember(formData: FormData) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+  const projectId = String(formData.get("project_id") || "");
+  const memberId = String(formData.get("user_id") || "");
+  const { data: project, error: projectError } = await supabase
+    .from("projects").select("id,company_id").eq("id", projectId).single();
+  if (projectError || !project) throw new Error("المشروع غير موجود أو لا تملك صلاحية الوصول إليه");
+  const { data: member, error: memberError } = await supabase
+    .from("company_members").select("role").eq("company_id", project.company_id)
+    .eq("user_id", memberId).maybeSingle();
+  if (memberError || !member || !["engineer", "supervisor"].includes(member.role)) {
+    throw new Error("اختر مهندساً أو مشرفاً عضواً في الشركة");
+  }
+  const { error } = await supabase.from("project_members").insert({
+    project_id: projectId, user_id: memberId, role: member.role, assigned_by: user.id,
+  });
+  if (error) throw new Error(error.message);
+  revalidatePath("/companies"); revalidatePath("/projects");
+}
+
+export async function removeProjectMember(formData: FormData) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+  const { error } = await supabase.from("project_members")
+    .delete().eq("project_id", String(formData.get("project_id") || ""))
+    .eq("user_id", String(formData.get("user_id") || ""));
+  if (error) throw new Error(error.message);
+  revalidatePath("/companies"); revalidatePath("/projects");
+}
