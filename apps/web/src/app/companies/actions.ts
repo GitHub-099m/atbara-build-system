@@ -31,6 +31,7 @@ export async function createInvitation(formData: FormData) {
     p_company_id: String(formData.get("company_id") || ""),
     p_email: String(formData.get("email") || "").trim(),
     p_role: String(formData.get("role") || "engineer"),
+    p_client_id: String(formData.get("client_id") || "") || null,
   });
   if (error) throw new Error(error.message);
   const invite = Array.isArray(data) ? data[0] : data;
