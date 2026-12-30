@@ -23,3 +23,15 @@ grant select (
   building_type,
   contractor_company_id
 ) on table public.projects to authenticated;
+
+-- Project creation is now available only through the guarded RPC. This
+-- prevents direct inserts from bypassing the private-details backfill.
+revoke insert on table public.projects from authenticated;
+revoke insert (
+  company_id, name, description, location, status, budget, currency,
+  start_date, end_date, created_by, client_id, land_area, built_area,
+  floors, building_type, notes, contractor_company_id
+) on table public.projects from authenticated;
+
+-- Legacy private values are immutable through the public table API.
+revoke update (budget, notes) on table public.projects from authenticated;
