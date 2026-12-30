@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { createCompany, createInvitation } from "./actions";
+import { createCompany, createInvitation, assignProjectMember, removeProjectMember } from "./actions";
 import AiWorkspace from "./ai-workspace";
 
 const roleNames: Record<string, string> = {
@@ -64,8 +64,19 @@ export default async function CompaniesPage({
     : { data: [] };
 
   const { data: clients } = ids.length
-    ? await supabase.from("clients").select("id,company_id,name,email")
+    ? await supabase.from("clients").select("id,company_id,name,email,user_id")
         .in("company_id", ids).order("name")
+    : { data: [] };
+
+  const { data: projects } = ids.length
+    ? await supabase.from("projects").select("id,company_id,name")
+        .in("company_id", ids).order("created_at", { ascending: false })
+    : { data: [] };
+
+  const projectIds = (projects || []).map((project) => project.id);
+  const { data: projectAssignments } = projectIds.length
+    ? await supabase.from("project_members").select("id,project_id,user_id,role")
+        .in("project_id", projectIds)
     : { data: [] };
 
   return (
@@ -138,7 +149,8 @@ export default async function CompaniesPage({
         const mine = (memberships || []).find((m) => m.company_id === company.id);
         const members = (allMembers || []).filter((m) => m.company_id === company.id);
         const invites = (invitations || []).filter((i) => i.company_id === company.id);
-        const companyClients = (clients || []).filter((c) => c.company_id === company.id && !c.email ? true : !c.user_id);
+        const companyClients = (clients || []).filter((c) => c.company_id === company.id && !c.user_id);
+        const companyProjects = (projects || []).filter((project) => project.company_id === company.id);
 
         return (
           <section className="company-section" key={company.id}>
@@ -151,6 +163,59 @@ export default async function CompaniesPage({
             </div>
 
             <AiWorkspace companyId={company.id} companyName={company.name} />
+
+            <section className="project-card" style={{ marginTop: 18 }}>
+              <div className="section-title">
+                <span className="section-icon">⌖</span>
+                <div><h3>إسناد المشاريع للمهندسين والمشرفين</h3><p>كل مهندس أو مشرف يرى المشاريع المسندة إليه فقط.</p></div>
+              </div>
+              {manageable.has(company.id) ? (
+                companyProjects.length ? (
+                  <div className="project-list">
+                    {companyProjects.map((project) => {
+                      const assigned = (projectAssignments || []).filter((item) => item.project_id === project.id);
+                      const eligible = members.filter((member) => ["engineer", "supervisor"].includes(member.role));
+                      return (
+                        <article className="project-item" key={project.id}>
+                          <div className="project-item-info">
+                            <strong>{project.name}</strong>
+                            <small>الأعضاء المسندون: {assigned.length}</small>
+                            {assigned.map((item) => {
+                              const profile = profileMap.get(item.user_id);
+                              return (
+                                <div key={item.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginTop: 6 }}>
+                                  <small>{profile?.full_name || "عضو فريق"} · {roleNames[item.role] || item.role}</small>
+                                  <form action={removeProjectMember}>
+                                    <input type="hidden" name="project_id" value={project.id} />
+                                    <input type="hidden" name="user_id" value={item.user_id} />
+                                    <button type="submit" className="stage-delete">إزالة</button>
+                                  </form>
+                                </div>
+                              );
+                            })}
+                            {eligible.length > 0 ? (
+                              <form action={assignProjectMember} className="project-form" style={{ marginTop: 10 }}>
+                                <input type="hidden" name="project_id" value={project.id} />
+                                <label>إضافة مهندس أو مشرف
+                                  <select name="user_id" defaultValue="" required>
+                                    <option value="">اختر عضو الفريق</option>
+                                    {eligible.filter((member) => !assigned.some((item) => item.user_id === member.user_id)).map((member) => {
+                                      const profile = profileMap.get(member.user_id);
+                                      return <option key={member.user_id} value={member.user_id}>{profile?.full_name || "عضو فريق"} — {roleNames[member.role]}</option>;
+                                    })}
+                                  </select>
+                                </label>
+                                <button className="project-button">إسناد للمشروع ←</button>
+                              </form>
+                            ) : <small>لا يوجد مهندسون أو مشرفون مؤهلون للإسناد بعد.</small>}
+                          </div>
+                        </article>
+                      );
+                    })}
+                  </div>
+                ) : <p>لا توجد مشاريع لهذه الشركة حتى الآن.</p>
+              ) : <p>إدارة الإسناد متاحة لمالك الشركة والمدير المخوّل.</p>}
+            </section>
 
             <div className="project-content-grid">
               <section className="project-card">
