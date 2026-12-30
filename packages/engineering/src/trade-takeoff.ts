@@ -36,19 +36,19 @@ export function calculateTradeTakeoff(x:TradeTakeoffInput){
   if(x.plaster.wallAreaM2<x.plaster.openingsM2)throw new Error("مساحة فتحات البياض أكبر من مساحة الحوائط");
   if(x.masonry.wallLengthM*x.masonry.wallHeightM>x.masonry.openingsM2 && x.masonry.unitsPerM2<=0)throw new Error("معدل وحدات البلوك لكل متر مربع يجب أن يكون أكبر من صفر");
   const lines:TradeBoqLine[]=[];
-  const add=(code:string,category:string,description:string,unit:string,quantity:number,formula:string,basis:string,wasteApplied=true)=>{
+  const add=(code:string,category:string,description:string,unit:string,quantity:number,formula:string,basis:string,wasteApplied=true,roundUp=false)=>{
     if(!Number.isFinite(quantity)||quantity<0||quantity>Number.MAX_SAFE_INTEGER)throw new Error("نتيجة الحصر خارج النطاق الحسابي المسموح؛ راجع الأبعاد والمدخلات.");
     if(quantity>0){
       const adjusted=quantity*(wasteApplied?1+x.wastePercent/100:1);
       if(!Number.isFinite(adjusted)||adjusted>Number.MAX_SAFE_INTEGER)throw new Error("الكمية بعد إضافة الهالك تتجاوز النطاق الحسابي المسموح.");
-      const safeQuantity=round(adjusted);
+      const safeQuantity=round(roundUp?Math.ceil(adjusted):adjusted);
       if(!Number.isFinite(safeQuantity))throw new Error("تعذر تقريب كمية أحد البنود بصورة آمنة.");
       lines.push({code,category,description,unit,quantity:safeQuantity,formula,basis,wasteApplied});
     }
   };
   const m=x.masonry, netWall=Math.max(0,m.wallLengthM*m.wallHeightM-m.openingsM2);
   add("MAS-AREA","المباني","مساحة المباني الصافية","م²",netWall,"(طول الحائط × الارتفاع) − مساحات الفتحات","قياس واجهات الحوائط؛ تخصم الفتحات المدخلة.");
-  add("MAS-UNIT","المباني","وحدات الطوب/البلوك التقديرية","حبة",netWall*m.unitsPerM2,"مساحة المباني الصافية × عدد الوحدات/م²","يعتمد على مقاس الوحدة وسُمك اللحامات ونمط الربط؛ تحقق من معدل المورد.");
+  add("MAS-UNIT","المباني","وحدات الطوب/البلوك التقديرية","حبة",netWall*m.unitsPerM2,"مساحة المباني الصافية × عدد الوحدات/م²","يعتمد على مقاس الوحدة وسُمك اللحامات ونمط الربط؛ تحقق من معدل المورد.",true,true);
   const plaster=Math.max(0,x.plaster.wallAreaM2-x.plaster.openingsM2);
   add("PLS-AREA","البياض والمحارة","مساحة البياض الصافية","م²",plaster,"مساحة الحوائط − الفتحات","يحدد عدد الأوجه ونطاق البياض في المخططات؛ هذا الحقل يمثل مجموع المساحات المقاسة.");
   add("TIL-FLR","الأرضيات والتكسية","بلاط/تكسية الأرضيات","م²",x.tiles.floorAreaM2,"المساحة الصافية للأرضيات","لا يشمل الوزرات أو الدرج أو التكسية الرأسية ما لم تدخل ضمن المساحة.");

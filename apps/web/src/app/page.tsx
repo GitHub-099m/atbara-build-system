@@ -26,6 +26,7 @@ export default function Home() {
     { n: "04", title: "الحسابات الهندسية", desc: "التقدير الأولي وحصر الكميات BOQ", href: "/engineering", icon: "⌗" },
     { n: "05", title: "التنفيذ والمقاولون", desc: "إدارة فرق العمل وإسناد الأعمال", href: "/projects", icon: "⚒" },
     { n: "06", title: "الميزانيات والتقارير", desc: "الميزانيات والمصروفات والإيرادات ومستحقات المقاولين", href: "/finance", icon: "▤" },
+    { n: "07", title: "رِواق | العمارة والتصميم", desc: "تصميم المساحات الداخلية وتوليد تصورات معمارية بالذكاء الاصطناعي", href: "/components", icon: "⌂" },
   ];
 
   return (
@@ -82,7 +83,7 @@ export default function Home() {
         <article className="panel home-modules-panel">
           <div className="home-panel-heading">
             <div><span>WORKSPACE</span><h3>وحدات المنصة</h3></div>
-            <b>06 وحدات</b>
+            <b>07 وحدات</b>
           </div>
           <div className="home-module-list">
             {modules.map((item) => (

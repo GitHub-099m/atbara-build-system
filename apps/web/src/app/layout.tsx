@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import "./projects-premium.css";
 import "./clients-premium.css";
+import "./home-layout-fix.css";
 
 export const metadata: Metadata = {
   title: "منصة إدارة مشاريع البناء | عطبرة",

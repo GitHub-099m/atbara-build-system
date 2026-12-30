@@ -106,7 +106,7 @@ export async function createTasksFromEstimate(fd: FormData) {
   if (estimate.currency && project.currency && estimate.currency !== project.currency) {
     throw new Error("عملة التقدير تختلف عن عملة المشروع؛ وحّد العملة قبل ترحيل البنود.");
   }
-  type EstimateRow = { code?: string; description?: string; unit?: string; quantity?: number; total?: number; formula?: string; basis?: string };
+  type EstimateRow = { code?: string; description?: string; category?: string; unit?: string; quantity?: number; total?: number; formula?: string; basis?: string };
   const rawPayload = estimate.items as unknown;
   const payload: { items?: EstimateRow[] } | null = Array.isArray(rawPayload)
     ? { items: rawPayload as EstimateRow[] }
@@ -123,8 +123,9 @@ export async function createTasksFromEstimate(fd: FormData) {
   const tasks = rows.map((item, index) => {
     const code = String(item.code || index + 1);
     const description = String(item.description || "بند حصر كميات").trim();
-    const category = /خرسانة|اسمنت|أسمنت|حديد|هيكل/.test(description) ? "الخرسانة والهيكل الإنشائي"
+    const legacyCategory = /خرسانة|اسمنت|أسمنت|حديد|هيكل/.test(description) ? "الخرسانة والهيكل الإنشائي"
       : /بلوك|مباني|حوائط/.test(description) ? "المباني والبلوك" : "أعمال أخرى";
+    const category = String(item.category || legacyCategory).trim().slice(0, 80) || "أعمال أخرى";
     return {
       project_id: projectId, stage_id: stageId, name: description || "بند حصر كميات",
       description: "مرحل من التقدير: " + estimate.title,

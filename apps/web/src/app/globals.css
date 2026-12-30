@@ -821,3 +821,73 @@ footer { text-align:center; color:var(--muted); font-size:11px; padding:25px 0 5
 @media(max-width:760px) { .standards-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(max-width:480px) { .standards-grid { grid-template-columns:1fr; } .standards-grid article { min-height:0; } }
 @media(prefers-reduced-motion:reduce) { .standards-grid article { animation:none; transition:none; } .standards-grid article:hover { transform:none; } }
+
+
+/* Restored classic Atbara homepage visual system */
+.animated-shell { max-width: 1240px; }
+.animated-topbar { padding: 8px 0 20px; }
+.market-tag { margin-inline-start: auto; background:#e8f3ed; color:#176247; border:1px solid #d4e7dc; border-radius:999px; padding:8px 15px; font-size:12px; font-weight:800; white-space:nowrap; }
+.live-hero { display:grid; grid-template-columns:.82fr 1.18fr; gap:22px; align-items:stretch; margin:20px 0 54px; }
+.live-hero-copy { background:linear-gradient(145deg,#104b38,#197452 72%,#246f55); color:#fff; border-radius:26px; padding:clamp(24px,4vw,42px); display:flex; flex-direction:column; justify-content:center; position:relative; overflow:hidden; }
+.live-hero-copy:after { content:""; position:absolute; width:260px;height:260px;border:1px solid #ffffff1c;border-radius:50%;left:-130px;bottom:-130px;box-shadow:0 0 0 35px #ffffff08,0 0 0 70px #ffffff06;pointer-events:none; }
+.live-kicker { display:flex;align-items:center;gap:9px;font-size:11px;color:#d6eadf;font-weight:700;letter-spacing:.2px; }
+.live-dot,.scene-pulse { width:8px;height:8px;border-radius:50%;background:#e9bd58;display:inline-block;box-shadow:0 0 0 5px #e9bd5825;animation:livePulse 1.8s infinite; }
+.live-hero-copy h2 { font-size:clamp(32px,4.7vw,54px);line-height:1.35;margin:22px 0 12px;font-weight:800; }
+.live-hero-copy>p { color:#dcebe3;line-height:2;font-size:14px;max-width:450px;margin:0; }
+.live-hero-actions { display:flex;flex-wrap:wrap;gap:10px;margin-top:25px; }
+.hero-action { text-decoration:none;border-radius:12px;padding:11px 15px;font-size:12px;font-weight:800;transition:transform .2s,background .2s; }
+.hero-action:hover { transform:translateY(-3px); }
+.primary-action { background:#e1b454;color:#243a2e; }.secondary-action { border:1px solid #ffffff55;color:white;background:#ffffff0d; }
+.primary-action span { margin-inline-start:8px; }
+.live-facts { display:flex;gap:0;margin-top:32px;border-top:1px solid #ffffff30;padding-top:18px; }
+.live-facts div { display:flex;flex-direction:column;gap:4px;padding:0 17px;border-inline-start:1px solid #e1b454; }
+.live-facts div:first-child { padding-inline-start:0; }.live-facts strong { color:#f0c66d;font-size:22px; }.live-facts span { color:#dcebe3;font-size:10px; }
+.live-scene-wrap { min-width:0;position:relative;border-radius:26px;overflow:hidden;background:#d9e9df;box-shadow:0 18px 45px #163e2a20;border:1px solid #d6e4da; }
+.construction-scene { display:block;width:100%;height:100%;min-height:360px; }
+.scene-top-label,.scene-bottom-label { position:absolute;z-index:2;display:flex;align-items:center;gap:9px;background:#153e2fdb;color:#fff;border:1px solid #ffffff35;border-radius:999px;padding:8px 12px;font-size:9px;font-weight:800;letter-spacing:.7px;backdrop-filter:blur(8px); }
+.scene-top-label { top:15px;left:15px; }.scene-bottom-label { bottom:15px;right:15px;left:15px;justify-content:space-between;letter-spacing:0;font-size:10px; }.scene-bottom-label b { color:#f1c66b;letter-spacing:1px; }
+.scene-building { transform-origin:50% 100%;animation:buildingBreath 6s ease-in-out infinite; }
+.crane-cable { transform-origin:710px 110px;animation:cableSway 4s ease-in-out infinite; }
+.crane-load { transform-origin:710px 260px;animation:loadSwing 4s ease-in-out infinite; }
+.scene-excavator { transform-origin:180px 420px; }
+.excavator-arm { transform-origin:165px 385px;animation:digMotion 3.4s ease-in-out infinite; }
+.scene-truck { animation:truckIdle 2.8s ease-in-out infinite; }
+.mixer-drum { transform-origin:610px 390px;animation:drumRotate 5s linear infinite; }
+.worker { transform-box:fill-box;transform-origin:50% 100%;animation:workerMove 2.2s ease-in-out infinite; }
+.worker-two { animation-delay:-.8s; }.worker-three { animation-delay:-1.4s; }
+.section-intro,.execution-heading { text-align:center;margin:0 auto 22px;max-width:700px; }
+.section-intro>span,.execution-heading>span { color:#1c7857;font-size:12px;font-weight:800; }
+.section-intro h2,.execution-heading h2 { font-size:clamp(22px,3vw,30px);margin:7px 0;color:#17251f; }
+.section-intro p { color:#718078;font-size:13px;line-height:1.9; }
+.animated-grid { margin-top:20px; }.animated-panel { transition:transform .25s,box-shadow .25s; }.animated-panel:hover { transform:translateY(-4px);box-shadow:0 16px 38px #1a4b3218; }
+.execution-heading { margin-top:50px; }
+@keyframes livePulse { 0%,100%{box-shadow:0 0 0 4px #e9bd5820;opacity:1}50%{box-shadow:0 0 0 9px #e9bd5808;opacity:.65} }
+@keyframes cableSway { 0%,100%{transform:rotate(-1deg)}50%{transform:rotate(1.5deg)} }
+@keyframes loadSwing { 0%,100%{transform:translate(0,0) rotate(-2deg)}50%{transform:translate(-18px,8px) rotate(3deg)} }
+@keyframes digMotion { 0%,100%{transform:rotate(0)}50%{transform:rotate(-12deg)} }
+@keyframes workerMove { 0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-5px) rotate(2deg)} }
+@keyframes drumRotate { to{transform:rotate(360deg)} }
+@keyframes truckIdle { 0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)} }
+@keyframes buildingBreath { 0%,100%{filter:brightness(1)}50%{filter:brightness(1.035)} }
+@media(max-width:850px) {
+  .live-hero { grid-template-columns:1fr;gap:14px;margin-bottom:38px; }
+  .live-hero-copy { padding:25px 22px; }.live-hero-copy h2{font-size:37px}
+  .construction-scene { min-height:0;height:auto;aspect-ratio:900/570; }
+}
+@media(max-width:520px) {
+  .animated-shell { padding:18px 12px 20px; }.animated-topbar { gap:10px;align-items:flex-start;flex-wrap:wrap; }
+  .animated-topbar .brand-mark { width:46px;height:46px; }.animated-topbar h1 { font-size:18px; }.animated-topbar .muted { font-size:11px; }
+  .market-tag { margin-inline-start:auto;font-size:10px;padding:6px 10px; }
+  .live-hero-copy { border-radius:20px; }.live-hero-copy h2 { font-size:34px; }.live-hero-copy>p { font-size:12px; }
+  .live-facts div { padding:0 10px; }.live-facts strong { font-size:19px; }.live-facts span { font-size:9px; }
+  .live-scene-wrap { border-radius:20px; }.scene-top-label { top:9px;left:9px;padding:6px 9px;font-size:7px; }.scene-bottom-label { bottom:9px;left:9px;right:9px;padding:6px 9px;font-size:8px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .live-dot,.scene-pulse,.scene-building,.crane-cable,.crane-load,.excavator-arm,.scene-truck,.mixer-drum,.worker { animation:none!important; }
+}
+
+.home-module-link { display:grid; grid-template-columns:34px minmax(0,1fr); gap:2px 10px; align-items:center; width:100%; color:inherit; text-decoration:none; }
+.home-module-link b { grid-row:span 2; }
+.home-module-link span { font-weight:800; }
+.home-module-link small { grid-column:2; }
+.home-module-link:hover span { color:var(--green2); }

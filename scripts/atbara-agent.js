@@ -308,7 +308,32 @@ function handle(command, payload = {}) {
         "supabase/migrations/20261209075352_validate_company_slug_on_creation.sql",
         "supabase/migrations/20261209080550_optimize_ai_usage_events_rls_policy.sql",
         "supabase/migrations/20261209090723_support_direct_contractor_task_payments.sql",
-        "supabase/migrations/20261209100946_allow_reviewed_agent_file_list_and_batch_push_commands.sql"
+        "supabase/migrations/20261209100946_allow_reviewed_agent_file_list_and_batch_push_commands.sql",
+        "apps/web/src/app/page.tsx",
+        "apps/web/src/app/components/progress-board.tsx",
+        "apps/web/src/app/engineering/engineering-ai-boq-preview.tsx",
+        "apps/web/src/app/engineering/engineering-ai-workspace.tsx",
+        "apps/web/src/app/engineering/page.tsx",
+        "apps/web/src/app/globals.css",
+        "apps/web/src/app/layout.tsx",
+        "apps/web/src/app/login/page.tsx",
+        "apps/web/src/app/projects/[id]/execution/actions.ts",
+        "apps/web/src/lib/ai-providers.ts",
+        "packages/engineering/src/trade-takeoff.ts",
+        "packages/engineering/tests/engineering.test.ts",
+        "apps/web/src/app/components/actions.ts",
+        "apps/web/src/app/components/page.tsx",
+        "apps/web/src/app/components/progress-board.module.css",
+        "apps/web/src/app/engineering/cad-actions.ts",
+        "apps/web/src/app/engineering/cad-workspace.tsx",
+        "apps/web/src/app/engineering/design-studio.tsx",
+        "apps/web/src/app/home-layout-fix.css",
+        "supabase/legacy/0001_initial_schema.legacy.sql",
+        "supabase/migrations/20261207001000_sync_stage_progress_after_contractor_update.sql",
+        "supabase/migrations/20261207014500_fix_project_financial_entry_scope.sql",
+        "supabase/migrations/20261207023000_link_contractor_payments_to_awarded_bids.sql",
+        "supabase/migrations/20261207030000_add_gemini_ai_provider.sql",
+        "supabase/migrations/20261207032500_allow_gemini_company_ai_usage.sql"
       ]);
 
       if (payload.approved !== true) {
@@ -368,6 +393,11 @@ function handle(command, payload = {}) {
       const commit = run("git", ["rev-parse", "--short", "HEAD"]).trim();
       run("git", ["push", "origin", "HEAD:refs/heads/main"], 120000);
       return "تم رفع الملفات المعتمدة فقط إلى main دون force push. Commit: " + commit;
+    }
+
+    case "ATBARA:GIT_DIFF_CHECK": {
+      try { return run("git", ["diff", "--cached", "--check"]); }
+      catch (error) { return String(error.stderr || error.message || error); }
     }
 
     default:

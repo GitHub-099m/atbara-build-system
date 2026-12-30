@@ -1,5 +1,6 @@
 import Link from "next/link";
 import EngineeringAiWorkspace from "./engineering-ai-workspace";
+import CadWorkspace from "./cad-workspace";
 import { createClient } from "@/lib/supabase/server";
 import { createEngineeringEstimate } from "./actions";
 import { createStructuralTakeoffEstimate } from "./structural-actions";
@@ -34,6 +35,7 @@ export default async function EngineeringPage({searchParams}:{searchParams:Promi
   <Link href="#estimate-records" className="engineering-action"><span>▤</span><strong>سجل التقديرات</strong><small>المحفوظ والترحيل</small></Link>
  </nav>
  <EngineeringAiWorkspace companies={companies.map(c=>({id:c.id,name:c.name}))} projects={(projects||[]).map(p=>({id:p.id,company_id:p.company_id,name:p.name}))}/>
+ <section id="cad-workspace" className="project-card detail-card" style={{marginTop:18}}><div className="section-title"><span className="section-icon">⌗</span><div><h3>قارئ المخططات الهندسية DXF</h3><p>افتح ملف DXF محلياً، اعرض طبقاته، قِس الأطوال والمساحات، واستخرج حصرًا أولياً للمراجعة.</p></div></div><CadWorkspace /></section>
  {params.saved&&<section className="project-card" style={{marginBottom:18}}>تم حفظ التقدير بنجاح ضمن سجلات الشركة.</section>}
  {!companyList.length?<section className="project-card"><h3>لا توجد شركة مرتبطة بحسابك</h3><p>أنشئ شركة أولاً أو اطلب دعوة من مالك الشركة.</p><Link href="/companies" className="project-button">إدارة الشركات ←</Link></section>:<>
  <section id="basic-estimate" className="project-card detail-card"><div className="section-title"><span className="section-icon">▦</span><div><h3>إنشاء تقدير كميات جديد</h3><p>القيم الافتراضية للمعدلات توضيحية ويمكن تعديلها حسب المخططات والمواصفات.</p></div></div>
