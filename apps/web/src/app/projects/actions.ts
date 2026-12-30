@@ -70,24 +70,20 @@ export async function createProject(formData: FormData) {
     throw new Error("الشركة المنفذة غير متاحة لحسابك");
   }
 
-  const { error } = await supabase
-    .from("projects")
-    .insert({
-      company_id: companyId,
-      name,
-      client_id: clientId,
-      contractor_company_id: contractorCompanyId,
-      budget,
-      currency,
-      land_area: landArea || null,
-      built_area: builtArea || null,
-      floors: floors || null,
-      building_type: buildingType || null,
-      location: location || null,
-      notes: notes || null,
-      status: "draft",
-      created_by: user.id,
-    });
+  const { error } = await supabase.rpc("create_project_with_private_details", {
+    p_company_id: companyId,
+    p_name: name,
+    p_client_id: clientId,
+    p_contractor_company_id: contractorCompanyId,
+    p_budget: budget,
+    p_currency: currency,
+    p_land_area: landArea || null,
+    p_built_area: builtArea || null,
+    p_floors: floors || null,
+    p_building_type: buildingType || null,
+    p_location: location || null,
+    p_notes: notes || null,
+  });
 
   if (error) throw new Error(error.message);
 
