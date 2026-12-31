@@ -52,7 +52,8 @@ export async function createInvitation(formData: FormData) {
   const email = String(formData.get("email") || "").trim();
   const role = String(formData.get("role") || "engineer");
   const { data: company } = await supabase.from("companies").select("name").eq("id", companyId).single();
-  const baseUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://atbara-build-system.mohanadmanga0905.workers.dev").replace(/\\/$/, "");
+  const configuredBaseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://atbara-build-system.mohanadmanga0905.workers.dev";
+  const baseUrl = configuredBaseUrl.endsWith("/") ? configuredBaseUrl.slice(0, -1) : configuredBaseUrl;
   const inviteUrl = baseUrl + "/invitations/accept?token=" + encodeURIComponent(invite.invitation_token);
   const roleNames: Record<string, string> = {
     admin: "مدير النظام", manager: "مدير", engineer: "مهندس",
