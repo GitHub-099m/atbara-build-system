@@ -11,7 +11,7 @@ const roleNames: Record<string, string> = {
 export default async function CompaniesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ created?: string; invite?: string; joined?: string }>;
+  searchParams: Promise<{ created?: string; invite?: string; joined?: string; error?: string }>;
 }) {
   const params = await searchParams;
   const supabase = await createClient();
@@ -102,6 +102,20 @@ export default async function CompaniesPage({
 
       {params.created && <p className="project-card">تم إنشاء الشركة وربط حسابك بها كمالك.</p>}
       {params.joined && <p className="project-card">تم قبول الدعوة والانضمام إلى الشركة بنجاح.</p>}
+
+      {params.error && (
+        <section className="project-card" role="status" style={{ marginBottom: 20, borderRight: "4px solid #b7791f" }}>
+          {params.error === "already_member" ? "هذا البريد مرتبط بعضوية حالية في الشركة؛ لا حاجة لإرسال دعوة جديدة."
+            : params.error === "pending_invitation" ? "توجد دعوة معلقة لهذا البريد بالفعل. راجع روابط الدعوات الحالية في الشركة."
+            : params.error === "client_record" ? "اختر سجل العميل المطابق للبريد قبل إنشاء الدعوة."
+            : params.error === "invalid_email" ? "البريد الإلكتروني غير صحيح؛ راجعه ثم حاول مجدداً."
+            : params.error === "no_permission" ? "ليس لديك صلاحية دعوة أعضاء لهذه الشركة."
+            : params.error === "wrong_invited_email" ? "يجب قبول الدعوة باستخدام البريد الإلكتروني الذي وُجهت إليه."
+            : params.error === "already_assigned" ? "هذا العضو مسند إلى المشروع بالفعل."
+            : params.error === "invite_invalid" ? "رابط الدعوة غير صالح أو منتهي الصلاحية."
+            : "تعذر إكمال العملية. راجع البيانات وحاول مرة أخرى."}
+        </section>
+      )}
 
       {params.invite && (
         <section className="project-card" style={{ marginBottom: 20 }}>
