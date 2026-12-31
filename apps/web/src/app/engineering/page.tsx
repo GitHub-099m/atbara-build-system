@@ -9,7 +9,7 @@ import { updateEstimatePricing } from "./pricing-actions";
 import { createTasksFromEstimate } from "../projects/[id]/execution/actions";
 
 const fmt=(n:number)=>new Intl.NumberFormat("ar-SD",{maximumFractionDigits:2}).format(Number(n||0));
-export default async function EngineeringPage({searchParams}:{searchParams:Promise<{saved?:string}>}){
+export default async function EngineeringPage({searchParams}:{searchParams:Promise<{saved?:string;project_id?:string}>}){
  const params=await searchParams;
  const supabase=await createClient();
  const {data:{user}}=await supabase.auth.getUser();
@@ -41,7 +41,7 @@ export default async function EngineeringPage({searchParams}:{searchParams:Promi
  <section id="basic-estimate" className="project-card detail-card"><div className="section-title"><span className="section-icon">▦</span><div><h3>إنشاء تقدير كميات جديد</h3><p>القيم الافتراضية للمعدلات توضيحية ويمكن تعديلها حسب المخططات والمواصفات.</p></div></div>
  <form action={createEngineeringEstimate} className="project-form">
  <label>الشركة<select name="company_id" required defaultValue={companies[0].id}>{companies.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
- <label>المشروع المرتبط (اختياري)<select name="project_id" defaultValue=""><option value="">تقدير مستقل</option>{(projects||[]).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+ <label>المشروع المرتبط (اختياري)<select name="project_id" defaultValue={params.project_id || ""}><option value="">تقدير مستقل</option>{(projects||[]).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
  <label>عنوان التقدير<input name="title" required minLength={2} defaultValue="تقدير كميات مبنى" placeholder="مثال: تقدير مبنى سكني"/></label>
  <label>إجمالي المساحة المبنية (م²)<input name="built_area" type="number" min="0.01" step="0.01" required placeholder="مثال: 180"/></label>
  <label>عدد الطوابق<input name="floors" type="number" min="1" step="1" required defaultValue="2"/></label>
