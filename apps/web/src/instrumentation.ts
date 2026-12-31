@@ -6,8 +6,8 @@ import { capturePostHogException } from "./lib/monitoring/posthog";
  */
 export async function onRequestError(
   error: unknown,
-  request: { url: string; method: string },
-  context: Record<string, unknown>,
+  request: any,
+  context: any,
 ) {
   let pathname = "/";
   try {
