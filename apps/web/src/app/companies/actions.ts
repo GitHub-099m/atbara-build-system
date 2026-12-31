@@ -33,9 +33,19 @@ export async function createInvitation(formData: FormData) {
     p_role: String(formData.get("role") || "engineer"),
     p_client_id: String(formData.get("client_id") || "") || null,
   });
-  if (error) throw new Error(error.message);
+  if (error) {
+    const message = error.message || "";
+    const code = message.includes("هذا المستخدم عضو بالفعل") ? "already_member"
+      : message.includes("توجد دعوة معلقة بالفعل") ? "pending_invitation"
+      : message.includes("اختر سجل العميل") ? "client_record"
+      : message.includes("البريد الإلكتروني غير صحيح") ? "invalid_email"
+      : message.includes("لا تملك صلاحية") ? "no_permission"
+      : "invite_failed";
+    revalidatePath("/companies");
+    redirect("/companies?error=" + code);
+  }
   const invite = Array.isArray(data) ? data[0] : data;
-  if (!invite?.invitation_token) throw new Error("تعذر إنشاء رابط الدعوة");
+  if (!invite?.invitation_token) redirect("/companies?error=invite_failed");
   revalidatePath("/companies");
   redirect("/companies?invite=" + invite.invitation_token);
 }
@@ -45,11 +55,15 @@ export async function acceptInvitation(formData: FormData) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
   const { error } = await supabase.rpc("accept_company_invitation", { p_token: String(formData.get("token") || "") });
-  if (error) throw new Error(error.message);
+  if (error) {
+    const code = (error.message || "").includes("أنت عضو بالفعل") ? "already_member"
+      : (error.message || "").includes("البريد الإلكتروني") ? "wrong_invited_email"
+      : "invite_invalid";
+    redirect("/companies?error=" + code);
+  }
   revalidatePath("/companies");
   redirect("/companies?joined=1");
 }
-
 
 export async function assignProjectMember(formData: FormData) {
   const supabase = await createClient();
@@ -69,7 +83,10 @@ export async function assignProjectMember(formData: FormData) {
   const { error } = await supabase.from("project_members").insert({
     project_id: projectId, user_id: memberId, role: member.role, assigned_by: user.id,
   });
-  if (error) throw new Error(error.message);
+  if (error) {
+    if (error.code === "23505") redirect("/companies?error=already_assigned");
+    throw new Error(error.message);
+  }
   revalidatePath("/companies"); revalidatePath("/projects");
 }
 
