@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import Link from "next/link";
+import { updateProject } from "../actions";
 import { notFound, redirect } from "next/navigation";
 
 const dateLabel = (value: string | null) =>
@@ -37,6 +38,10 @@ export default async function ProjectDetailsPage({
     ? await supabase.from("project_private_details").select("budget, notes")
         .eq("project_id", id).eq("company_id", project.company_id).maybeSingle()
     : { data: null };
+
+  const { data: companyClients } = canViewPrivate
+    ? await supabase.from("clients").select("id,name").eq("company_id", project.company_id).order("name")
+    : { data: [] };
 
   const [{ data: company }, { data: client }, { data: contractorCompany }] = await Promise.all([
     supabase.from("companies").select("name").eq("id", project.company_id).maybeSingle(),
@@ -123,6 +128,28 @@ export default async function ProjectDetailsPage({
         {project.description && <div className="detail-row"><span>الوصف</span><strong>{project.description}</strong></div>}
         {canViewPrivate && privateDetails?.notes && <div className="detail-row"><span>ملاحظات</span><strong>{privateDetails.notes}</strong></div>}
       </section>
+
+      {canViewPrivate && <section className="project-card detail-card" id="edit-project">
+        <div className="section-title">
+          <span className="section-icon">✎</span>
+          <div><h3>تعديل بيانات المشروع</h3><p>حدّث معلومات المشروع وميزانيته وحالته من مكان واحد.</p></div>
+        </div>
+        <form action={updateProject} className="project-form">
+          <input type="hidden" name="project_id" value={project.id} />
+          <label>اسم المشروع<input name="name" required minLength={2} maxLength={160} defaultValue={project.name} /></label>
+          <label>العميل<select name="client_id" defaultValue={project.client_id || ""}><option value="">بدون عميل محدد</option>{(companyClients || []).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+          <label>موقع المشروع<input name="location" maxLength={500} defaultValue={project.location || ""} /></label>
+          <label>نوع المبنى<select name="building_type" defaultValue={project.building_type || ""}><option value="">غير محدد</option><option value="residential">سكني</option><option value="commercial">تجاري</option><option value="administrative">إداري</option><option value="industrial">صناعي</option><option value="mixed">متعدد الاستخدامات</option><option value="other">أخرى</option></select></label>
+          <label>مساحة الأرض (م²)<input name="land_area" type="number" min="0" step="0.01" defaultValue={project.land_area ?? ""} /></label>
+          <label>المساحة المبنية (م²)<input name="built_area" type="number" min="0" step="0.01" defaultValue={project.built_area ?? ""} /></label>
+          <label>عدد الطوابق<input name="floors" type="number" min="0" step="1" defaultValue={project.floors ?? ""} /></label>
+          <label>حالة المشروع<select name="status" defaultValue={project.status || "draft"}><option value="draft">مسودة</option><option value="active">قيد التنفيذ</option><option value="paused">متوقف</option><option value="completed">مكتمل</option><option value="archived">مؤرشف</option></select></label>
+          <label>الميزانية<input name="budget" type="number" min="0" step="0.01" required defaultValue={privateDetails?.budget ?? 0} /></label>
+          <label>العملة<select name="currency" defaultValue={project.currency || "SDG"}><option value="SDG">الجنيه السوداني (SDG)</option><option value="USD">الدولار الأمريكي (USD)</option><option value="SAR">الريال السعودي (SAR)</option></select></label>
+          <label>ملاحظات هندسية<textarea name="notes" rows={3} defaultValue={privateDetails?.notes || ""} /></label>
+          <button className="project-button" type="submit">حفظ تعديلات المشروع ←</button>
+        </form>
+      </section>}
 
       <section className="project-card detail-card">
         <div className="section-title">
