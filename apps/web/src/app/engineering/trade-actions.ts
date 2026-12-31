@@ -36,8 +36,11 @@ export async function createTradeTakeoffEstimate(fd: FormData) {
     .maybeSingle();
 
   if (memberError) throw new Error(memberError.message);
-  if (!member || !["owner", "admin", "manager"].includes(member.role)) {
+  if (!member || !["owner", "admin", "manager", "engineer"].includes(member.role)) {
     throw new Error("لا تملك صلاحية إنشاء الحصر لهذه الشركة.");
+  }
+  if (member.role === "engineer" && !projectId) {
+    throw new Error("المهندس يستطيع إنشاء حصر التخصصات داخل مشروع مسند إليه فقط.");
   }
 
   if (projectId) {
