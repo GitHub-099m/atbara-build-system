@@ -99,7 +99,12 @@ export async function withdrawTenderBid(fd: FormData) {
   const projectId = String(fd.get("project_id") || "");
   const bidId = String(fd.get("bid_id") || "");
   if (!projectId || !bidId) throw new Error("بيانات سحب العرض غير مكتملة");
-  const { supabase } = await getContext(projectId);
+  const supabase = await createClient();
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError) throw new Error(authError.message);
+  if (!user) redirect("/login");
+  // The RPC checks bid ownership and contractor-company membership; a bidder
+  // does not need project SELECT access to withdraw a still-open public tender.
   const { error } = await supabase.rpc("withdraw_project_task_bid", { p_bid_id: bidId });
   if (error) throw new Error(error.message);
   refresh(projectId);
