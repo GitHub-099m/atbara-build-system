@@ -20,7 +20,7 @@ function boundedText(value: unknown, max = 120): string | null {
   return String(value).replace(/\s+/g, " ").trim().slice(0, max) || null;
 }
 
-export async function askCompanyAi(_previous: AiActionState, formData: FormData): Promise<AiActionState> {
+async function askCompanyAiInternal(_previous: AiActionState, formData: FormData): Promise<AiActionState> {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { ok: false, message: "سجّل الدخول أولاً." };
@@ -135,5 +135,20 @@ export async function askCompanyAi(_previous: AiActionState, formData: FormData)
     }).eq("id", usageId);
     if (finishError) console.error("تعذر إغلاق سجل طلب المساعد الفاشل:", finishError.message);
     return { ok: false, message: (error instanceof Error ? error.message : "تعذر الاتصال بالمزود.").slice(0, 500) };
+  }
+}
+
+
+export async function askCompanyAi(previous: AiActionState, formData: FormData): Promise<AiActionState> {
+  try {
+    return await askCompanyAiInternal(previous, formData);
+  } catch (error) {
+    console.error("فشل إجراء المساعد الهندسي:", error);
+    return {
+      ok: false,
+      message: error instanceof Error
+        ? error.message.slice(0, 500)
+        : "حدث خطأ غير متوقع أثناء تحليل الطلب. أعد المحاولة.",
+    };
   }
 }
