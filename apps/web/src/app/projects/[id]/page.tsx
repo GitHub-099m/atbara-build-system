@@ -155,7 +155,7 @@ export default async function ProjectDetailsPage({
           <span>⌂</span><h3>بيانات المشروع</h3>
           <p>العميل والموقع والمساحة والتفاصيل الأساسية</p><small>عرض بيانات المشروع ←</small>
         </Link>
-        <Link href="/engineering#basic-estimate" className="detail-module" aria-label="فتح الحصر الهندسي وجداول الكميات">
+        <Link href={`/engineering?project_id=${id}#basic-estimate`} className="detail-module" aria-label="فتح الحصر الهندسي وجداول الكميات">
           <span>▦</span><h3>الحصر الهندسي BOQ</h3>
           <p>الكميات والأعمال والمواد والتكلفة التقديرية</p><small>فتح مساحة الحصر الهندسي ←</small>
         </Link>
