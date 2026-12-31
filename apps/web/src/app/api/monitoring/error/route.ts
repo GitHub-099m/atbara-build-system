@@ -3,9 +3,27 @@ import { capturePostHogException } from "@/lib/monitoring/posthog";
 
 export const runtime = "nodejs";
 
+const MAX_BODY_BYTES = 16_000;
+
 export async function POST(request: Request) {
   try {
-    const body = await request.json() as {
+    // Accept reports only from this site's own browser origin.
+    const origin = request.headers.get("origin");
+    if (!origin || new URL(origin).origin !== new URL(request.url).origin) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
+
+    const declaredLength = Number(request.headers.get("content-length") || 0);
+    if (declaredLength > MAX_BODY_BYTES) {
+      return NextResponse.json({ error: "Payload too large" }, { status: 413 });
+    }
+
+    const raw = await request.text();
+    if (new TextEncoder().encode(raw).byteLength > MAX_BODY_BYTES) {
+      return NextResponse.json({ error: "Payload too large" }, { status: 413 });
+    }
+
+    const body = JSON.parse(raw) as {
       name?: unknown;
       message?: unknown;
       stack?: unknown;
