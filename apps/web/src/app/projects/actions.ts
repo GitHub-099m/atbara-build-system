@@ -121,12 +121,13 @@ export async function updateProject(formData: FormData) {
 
   if (!projectId || name.length < 2 || name.length > 160 ||
       (location && location.length > 500) ||
-      (landArea !== null && (!Number.isFinite(landArea) || landArea < 0)) ||
-      (builtArea !== null && (!Number.isFinite(builtArea) || builtArea < 0)) ||
-      (floors !== null && (!Number.isInteger(floors) || floors < 0)) ||
+      (landArea !== null && (!Number.isFinite(landArea) || landArea < 0 || landArea > Number.MAX_SAFE_INTEGER)) ||
+      (builtArea !== null && (!Number.isFinite(builtArea) || builtArea < 0 || builtArea > Number.MAX_SAFE_INTEGER)) ||
+      (floors !== null && (!Number.isSafeInteger(floors) || floors < 0)) ||
+      buildingType.length > 120 ||
       !["draft", "active", "paused", "completed", "archived"].includes(status) ||
       !["SDG", "USD", "SAR"].includes(currency) ||
-      !Number.isFinite(budget) || budget < 0 || notes.length > 5000) {
+      !Number.isSafeInteger(budget) || budget < 0 || notes.length > 5000) {
     throw new Error("راجع بيانات المشروع؛ توجد قيمة غير صحيحة.");
   }
 
