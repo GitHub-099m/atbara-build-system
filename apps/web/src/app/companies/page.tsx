@@ -11,7 +11,7 @@ const roleNames: Record<string, string> = {
 export default async function CompaniesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ created?: string; invite?: string; joined?: string; error?: string }>;
+  searchParams: Promise<{ created?: string; invite?: string; joined?: string; error?: string; mail?: string }>;
 }) {
   const params = await searchParams;
   const supabase = await createClient();
@@ -120,9 +120,15 @@ export default async function CompaniesPage({
       {params.invite && (
         <section className="project-card" style={{ marginBottom: 20 }}>
           <h2>رابط الدعوة جاهز</h2>
-          <p>أرسل الرابط إلى البريد المدعو. يجب تسجيل الدخول بالحساب نفسه لقبول الدعوة.</p>
+          {params.mail === "sent"
+            ? <p role="status">تم إرسال الدعوة تلقائياً إلى البريد الإلكتروني بنجاح.</p>
+            : params.mail === "not_configured"
+              ? <p role="status">تم إنشاء الدعوة، لكن إرسال البريد غير مفعّل بعد. أضف إعدادات البريد في Cloudflare لإرسالها تلقائياً.</p>
+              : params.mail === "failed"
+                ? <p role="status">تم إنشاء الدعوة، لكن خدمة البريد لم تؤكد الإرسال. استخدم الرابط أدناه مؤقتاً.</p>
+                : <p>يجب تسجيل الدخول بالبريد نفسه لقبول الدعوة.</p>}
           <p dir="ltr" style={{ overflowWrap: "anywhere" }}>
-            {process.env.NEXT_PUBLIC_SITE_URL || "افتح الموقع الحالي"}/invitations/accept?token={params.invite}
+            {(process.env.NEXT_PUBLIC_SITE_URL || "https://atbara-build-system.mohanadmanga0905.workers.dev")}/invitations/accept?token={params.invite}
           </p>
           <Link className="project-button" href={"/invitations/accept?token=" + params.invite}>
             فتح صفحة قبول الدعوة
