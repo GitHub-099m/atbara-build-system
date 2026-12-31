@@ -26,8 +26,10 @@ export async function createProject(formData: FormData) {
   const location = String(formData.get("location") || "").trim();
   const notes = String(formData.get("notes") || "").trim();
 
-  if (!companyId || !name || !Number.isFinite(budget) || budget < 0) {
-    throw new Error("بيانات المشروع غير صحيحة");
+  if (!companyId || name.length < 2 || name.length > 160 ||
+      !Number.isFinite(budget) || budget < 0 || budget > Number.MAX_SAFE_INTEGER ||
+      buildingType.length > 120 || location.length > 500 || notes.length > 5000) {
+    throw new Error("بيانات المشروع غير صحيحة أو تجاوز أحد الحقول الحد المسموح.");
   }
 
   if (!["SDG", "USD", "SAR"].includes(currency)) {
@@ -35,8 +37,8 @@ export async function createProject(formData: FormData) {
   }
 
   if (
-    !Number.isFinite(landArea) || landArea < 0 ||
-    !Number.isFinite(builtArea) || builtArea < 0 ||
+    !Number.isFinite(landArea) || landArea < 0 || landArea > Number.MAX_SAFE_INTEGER ||
+    !Number.isFinite(builtArea) || builtArea < 0 || builtArea > Number.MAX_SAFE_INTEGER ||
     !Number.isInteger(floors) || floors < 0
   ) {
     throw new Error("المساحات أو عدد الطوابق غير صحيحة");
@@ -58,16 +60,19 @@ export async function createProject(formData: FormData) {
       ? supabase.from("clients").select("id").eq("id", clientId).eq("company_id", companyId).maybeSingle()
       : Promise.resolve({ data: null, error: null }),
     contractorCompanyId
-      ? supabase.from("company_members").select("company_id").eq("company_id", contractorCompanyId).eq("user_id", user.id).maybeSingle()
+      ? supabase.from("company_members").select("company_id,role").eq("company_id", contractorCompanyId).eq("user_id", user.id).maybeSingle()
       : Promise.resolve({ data: null, error: null }),
   ]);
 
+  if (clientResult.error) throw new Error(clientResult.error.message);
+  if (contractorResult.error) throw new Error(contractorResult.error.message);
   if (clientId && !clientResult.data) {
     throw new Error("العميل غير تابع لهذه الشركة");
   }
 
-  if (contractorCompanyId && !contractorResult.data) {
-    throw new Error("الشركة المنفذة غير متاحة لحسابك");
+  if (contractorCompanyId && (!contractorResult.data ||
+      !["owner", "admin", "manager", "contractor"].includes(contractorResult.data.role))) {
+    throw new Error("الشركة المنفذة غير متاحة لحسابك أو أن دورك فيها لا يسمح بإسناد الأعمال.");
   }
 
   const { error } = await supabase.rpc("create_project_with_private_details", {
