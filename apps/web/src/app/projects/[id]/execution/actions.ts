@@ -59,7 +59,7 @@ export async function createTask(fd: FormData) {
   const contractorId = String(fd.get("assigned_company_id") || "") || null;
   const budget = Number(fd.get("budget") || 0);
   if (!name || name.length > 160 || !stageId || description.length > 5000) throw new Error("راجع بيانات العمل");
-  if (!Number.isFinite(budget) || budget < 0) throw new Error("الميزانية غير صحيحة");
+  if (!Number.isSafeInteger(budget) || budget < 0) throw new Error("الميزانية غير صحيحة");
   if (!["direct", "subcontractor"].includes(mode)) throw new Error("طريقة التنفيذ غير صحيحة");
   if ((mode === "direct" && contractorId) || (mode === "subcontractor" && !contractorId)) {
     throw new Error("حدد المقاول عند اختيار التنفيذ بالمقاول الفرعي");
