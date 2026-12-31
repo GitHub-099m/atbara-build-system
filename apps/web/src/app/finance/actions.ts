@@ -84,8 +84,8 @@ export async function createFinancialEntry(fd: FormData) {
         throw new Error("عملة الدفعة يجب أن تطابق عملة المشروع.");
       }
     }
-  } else if (relatedBidId || relatedTaskId) {
-    throw new Error("ربط العرض أو المهمة مسموح فقط بحركات مستحقات المقاولين.");
+  } else if (relatedCompanyId || relatedBidId || relatedTaskId) {
+    throw new Error("ربط المقاول أو العرض أو المهمة مسموح فقط بحركات مستحقات المقاولين.");
   }
 
   const payload = {
