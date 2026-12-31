@@ -4,6 +4,11 @@ import { NextResponse, type NextRequest } from "next/server";
 export async function middleware(request: NextRequest) {
   let response = NextResponse.next({ request });
 
+  // Public entry pages do not need an auth round-trip to Supabase.
+  // Avoid delaying the landing page (and login screen) on a network call.
+  const pathname = request.nextUrl.pathname;
+  if (pathname === "/" || pathname === "/login") return response;
+
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
