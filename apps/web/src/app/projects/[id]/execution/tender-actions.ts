@@ -39,8 +39,8 @@ export async function createTenderTask(fd: FormData) {
   const deadlineRaw = String(fd.get("bid_deadline") || "");
   if (!projectId || !stageId || !name || !category || !unit) throw new Error("أكمل بيانات البند الأساسية");
   if (name.length > 160 || category.length > 100 || unit.length > 30 || specs.length > 5000) throw new Error("تجاوز أحد الحقول الحد المسموح به للطول");
-  if (!Number.isFinite(quantity) || quantity <= 0) throw new Error("الكمية يجب أن تكون أكبر من صفر");
-  if (!Number.isFinite(budget) || budget < 0) throw new Error("الميزانية غير صحيحة");
+  if (!Number.isFinite(quantity) || quantity <= 0 || quantity > Number.MAX_SAFE_INTEGER) throw new Error("الكمية يجب أن تكون أكبر من صفر وضمن الحدود الآمنة");
+  if (!Number.isSafeInteger(budget) || budget < 0) throw new Error("الميزانية غير صحيحة");
   const { supabase, user, member } = await getContext(projectId);
   if (!member || !["owner", "admin", "manager"].includes(member.role)) throw new Error("ليست لديك صلاحية طرح البنود للمنافسة");
   const { data: stage, error: stageError } = await supabase.from("project_stages")
