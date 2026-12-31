@@ -7,9 +7,9 @@ import { redirect } from "next/navigation";
 export async function createProject(formData: FormData) {
   const supabase = await createClient();
 
-  const { data: { user } } = await supabase.auth.getUser();
-
-  if (!user) throw new Error("يجب تسجيل الدخول أولاً");
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError) throw new Error(authError.message);
+  if (!user) redirect("/login");
 
   const companyId = String(formData.get("company_id") || "");
   const name = String(formData.get("name") || "").trim();
@@ -44,13 +44,14 @@ export async function createProject(formData: FormData) {
     throw new Error("المساحات أو عدد الطوابق غير صحيحة");
   }
 
-  const { data: membership } = await supabase
+  const { data: membership, error: membershipError } = await supabase
     .from("company_members")
     .select("company_id, role")
     .eq("company_id", companyId)
     .eq("user_id", user.id)
     .maybeSingle();
 
+  if (membershipError) throw new Error(membershipError.message);
   if (!membership || !["owner", "admin", "manager"].includes(membership.role)) {
     throw new Error("إنشاء المشاريع متاح لمالك الشركة والمديرين المخوّلين فقط");
   }
