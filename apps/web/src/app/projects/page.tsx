@@ -18,12 +18,17 @@ export default async function ProjectsPage() {
   const [{ data: companies }, { data: clients, error: clientsError }, { data: projects, error: projectsError }, { data: tenders, error: tendersError }] = await Promise.all([
     supabase.from("companies").select("id, name").in("id", companyIds),
     supabase.from("clients").select("id, company_id, name").in("company_id", companyIds).order("created_at", { ascending: false }),
-    supabase.from("projects").select("id, company_id, client_id, name, status, budget, currency").in("company_id", companyIds).order("created_at", { ascending: false }),
+    supabase.from("projects").select("id, company_id, client_id, name, status, currency").in("company_id", companyIds).order("created_at", { ascending: false }),
     supabase.rpc("list_open_project_task_tenders")
   ]);
   if (clientsError) return <main className="project-shell" dir="rtl"><section className="project-card">تعذر تحميل العملاء: {clientsError.message}</section></main>;
   if (projectsError) return <main className="project-shell" dir="rtl"><section className="project-card">تعذر تحميل المشاريع: {projectsError.message}</section></main>;
 
+  const { data: privateDetails } = await supabase
+    .from("project_private_details")
+    .select("project_id, company_id, budget")
+    .in("company_id", companyIds);
+  const privateBudgetByProject = new Map((privateDetails || []).map(row => [row.project_id, Number(row.budget || 0)]));
   const allProjects = projects || [];
   type OpenTender = { task_id: string; project_id: string; task_name: string; trade_category: string | null; quantity: number | null; unit: string | null; specifications: string | null; budget: number | null; currency: string | null; bid_deadline: string | null; stage_name: string | null; };
   const openTenders = (tenders || []) as OpenTender[];
@@ -45,13 +50,15 @@ export default async function ProjectsPage() {
       {(companies || []).map(company => {
         const companyProjects = allProjects.filter(p => p.company_id === company.id);
         const companyClients = (clients || []).filter(c => c.company_id === company.id);
+        const companyRole = memberships?.find(m => m.company_id === company.id)?.role || "";
+        const canViewPrivate = ["owner", "admin", "manager"].includes(companyRole);
         return (
           <section className="company-section" key={company.id}>
             <div className="company-heading"><div><span className="project-eyebrow">الشركة المسجلة</span><h2>{company.name}</h2></div><span className="company-mark">◆</span></div>
             <div className="project-stats">
               <article className="stat-card"><span>إجمالي المشاريع</span><strong>{companyProjects.length}</strong></article>
               <article className="stat-card"><span>مشاريع قيد التنفيذ</span><strong>{companyProjects.filter(p => p.status === "active").length}</strong></article>
-              <article className="stat-card"><span>مجموع الميزانيات</span><strong>{companyProjects.reduce((sum,p)=>sum+Number(p.budget||0),0).toLocaleString("en-US")}</strong></article>
+              {canViewPrivate && <article className="stat-card"><span>مجموع الميزانيات</span><strong>{companyProjects.reduce((sum,p)=>sum+(privateBudgetByProject.get(p.id)||0),0).toLocaleString("en-US")}</strong></article>}
             </div>
             <div className="project-content-grid">
               <section className="project-card">
@@ -84,7 +91,7 @@ export default async function ProjectsPage() {
                       <Link href={`/projects/${project.id}`} className="project-item-link"><strong>{project.name}</strong></Link>
                       <small>العميل: {(clients||[]).find(c=>c.id===project.client_id)?.name||"بدون عميل محدد"}</small>
                       <small>الحالة: {project.status==="active"?"قيد التنفيذ":project.status==="completed"?"مكتمل":"مسودة"}</small>
-                      <small>الميزانية: {Number(project.budget||0).toLocaleString("en-US")} {project.currency}</small>
+                      {canViewPrivate && privateBudgetByProject.has(project.id) && <small>الميزانية: {privateBudgetByProject.get(project.id)?.toLocaleString("en-US")} {project.currency}</small>}
                     </div>
                   </article>)}
                 </div>}

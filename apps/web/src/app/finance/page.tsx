@@ -18,7 +18,7 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
   const ids = [...new Set((members || []).map(m => m.company_id))];
   const [companyResult, projectResult, entryResult] = await Promise.all([
     ids.length ? supabase.from("companies").select("id,name").in("id", ids) : Promise.resolve({ data: [] }),
-    ids.length ? supabase.from("projects").select("id,company_id,name,currency,budget").in("company_id", ids).order("created_at", { ascending: false }) : Promise.resolve({ data: [] }),
+    ids.length ? supabase.from("projects").select("id,company_id,name,currency").in("company_id", ids).order("created_at", { ascending: false }) : Promise.resolve({ data: [] }),
     ids.length ? supabase.from("project_financial_entries").select("id,company_id,project_id,entry_type,category,description,amount,currency,transaction_date,reference,related_company_id,related_bid_id,related_task_id").in("company_id", ids).order("transaction_date", { ascending: false }).limit(100) : Promise.resolve({ data: [] }),
   ]);
   const companies = companyResult.data || [];

@@ -18,7 +18,7 @@ export default async function ProjectDetailsPage({
 
   const { data: project, error } = await supabase
     .from("projects")
-    .select("id, company_id, client_id, contractor_company_id, name, description, location, status, budget, currency, start_date, end_date, land_area, built_area, floors, building_type, notes")
+    .select("id, company_id, client_id, contractor_company_id, name, description, location, status, currency, start_date, end_date, land_area, built_area, floors, building_type")
     .eq("id", id)
     .maybeSingle();
 
@@ -26,12 +26,17 @@ export default async function ProjectDetailsPage({
 
   const { data: membership } = await supabase
     .from("company_members")
-    .select("company_id")
+    .select("company_id, role")
     .eq("company_id", project.company_id)
     .eq("user_id", user.id)
     .maybeSingle();
 
   if (!membership) notFound();
+  const canViewPrivate = ["owner", "admin", "manager"].includes(membership.role);
+  const { data: privateDetails } = canViewPrivate
+    ? await supabase.from("project_private_details").select("budget, notes")
+        .eq("project_id", id).eq("company_id", project.company_id).maybeSingle()
+    : { data: null };
 
   const [{ data: company }, { data: client }, { data: contractorCompany }] = await Promise.all([
     supabase.from("companies").select("name").eq("id", project.company_id).maybeSingle(),
@@ -56,7 +61,7 @@ export default async function ProjectDetailsPage({
     project.status === "completed" ? "مكتمل" :
     project.status === "paused" ? "متوقف" :
     project.status === "archived" ? "مؤرشف" : "مسودة";
-  const money = Number(project.budget || 0).toLocaleString("ar-SD");
+  const money = Number(privateDetails?.budget || 0).toLocaleString("ar-SD");
   const area = (value: number | null) => value == null ? "غير محدد" : Number(value).toLocaleString("ar-SD") + " م²";
 
   return (
@@ -79,10 +84,10 @@ export default async function ProjectDetailsPage({
       </section>
 
       <section className="project-stats">
-        <article className="stat-card">
+        {canViewPrivate && privateDetails && <article className="stat-card">
           <span>الميزانية المعتمدة</span>
           <strong>{money}</strong>
-        </article>
+        </article>}
         <article className="stat-card">
           <span>عملة المشروع</span>
           <strong>{project.currency || "SDG"}</strong>
@@ -113,10 +118,10 @@ export default async function ProjectDetailsPage({
         <div className="detail-row"><span>عدد الطوابق</span><strong>{project.floors ?? "غير محدد"}</strong></div>
         <div className="detail-row"><span>تاريخ البداية</span><strong>{dateLabel(project.start_date)}</strong></div>
         <div className="detail-row"><span>تاريخ النهاية المستهدف</span><strong>{dateLabel(project.end_date)}</strong></div>
-        <div className="detail-row"><span>الميزانية</span><strong>{money} {project.currency || "SDG"}</strong></div>
+        {canViewPrivate && privateDetails && <div className="detail-row"><span>الميزانية</span><strong>{money} {project.currency || "SDG"}</strong></div>}
         <div className="detail-row"><span>الحالة</span><strong>{status}</strong></div>
         {project.description && <div className="detail-row"><span>الوصف</span><strong>{project.description}</strong></div>}
-        {project.notes && <div className="detail-row"><span>ملاحظات</span><strong>{project.notes}</strong></div>}
+        {canViewPrivate && privateDetails?.notes && <div className="detail-row"><span>ملاحظات</span><strong>{privateDetails.notes}</strong></div>}
       </section>
 
       <section className="project-card detail-card">
