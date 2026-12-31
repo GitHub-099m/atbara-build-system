@@ -14,12 +14,14 @@ export async function createClientRecord(formData: FormData) {
   const companyId = String(formData.get("company_id") || "");
   const name = String(formData.get("name") || "").trim();
   const phone = String(formData.get("phone") || "").trim();
-  const email = String(formData.get("email") || "").trim();
+  const email = String(formData.get("email") || "").trim().toLowerCase();
   const address = String(formData.get("address") || "").trim();
   const notes = String(formData.get("notes") || "").trim();
 
-  if (!companyId || !name) {
-    throw new Error("اسم العميل والشركة مطلوبان");
+  if (!companyId || name.length < 2 || name.length > 160 ||
+      phone.length > 40 || email.length > 254 || address.length > 500 || notes.length > 5000 ||
+      (email && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))) {
+    throw new Error("راجع بيانات العميل؛ الاسم والبريد والهاتف وبقية الحقول يجب أن تكون صحيحة.");
   }
 
   const { data: membership } = await supabase
