@@ -98,7 +98,7 @@ export default async function ProjectDetailsPage({
         </article>
       </section>
 
-      <section className="project-card detail-card">
+      <section id="project-details" className="project-card detail-card">
         <div className="section-title">
           <span className="section-icon">▤</span>
           <div>
@@ -151,21 +151,21 @@ export default async function ProjectDetailsPage({
 
       <h2 className="detail-heading">وحدات إدارة المشروع</h2>
       <section className="detail-modules">
-        <article className="detail-module">
+        <Link href="#project-details" className="detail-module" aria-label="فتح بيانات المشروع">
           <span>⌂</span><h3>بيانات المشروع</h3>
-          <p>العميل والموقع والمساحة والتفاصيل الأساسية</p><small>البيانات الأساسية متاحة</small>
-        </article>
-        <article className="detail-module">
+          <p>العميل والموقع والمساحة والتفاصيل الأساسية</p><small>عرض بيانات المشروع ←</small>
+        </Link>
+        <Link href="/engineering#basic-estimate" className="detail-module" aria-label="فتح الحصر الهندسي وجداول الكميات">
           <span>▦</span><h3>الحصر الهندسي BOQ</h3>
-          <p>الكميات والأعمال والمواد والتكلفة التقديرية</p><small>ضمن خطة التطوير</small>
-        </article>
-        <article className="detail-module">
+          <p>الكميات والأعمال والمواد والتكلفة التقديرية</p><small>فتح مساحة الحصر الهندسي ←</small>
+        </Link>
+        <Link href={`/projects/${id}/execution`} className="detail-module" aria-label="فتح مراحل تنفيذ المشروع">
           <span>◷</span><h3>مراحل التنفيذ</h3>
-          <p>متابعة مراحل العمل ونسب الإنجاز</p><small>افتح مساحة التنفيذ</small>
-        </article>
-        <article className="detail-module">
+          <p>متابعة مراحل العمل ونسب الإنجاز</p><small>فتح مساحة التنفيذ ←</small>
+        </Link>
+        <article className="detail-module detail-module-disabled" aria-disabled="true">
           <span>◇</span><h3>الميزانية والمصروفات</h3>
-          <p>تسجيل المصروفات ومتابعة الرصيد</p><small>ضمن خطة التطوير</small>
+          <p>تسجيل المصروفات ومتابعة الرصيد</p><small>ضمن خطة التطوير · غير متاحة حالياً</small>
         </article>
       </section>
 
