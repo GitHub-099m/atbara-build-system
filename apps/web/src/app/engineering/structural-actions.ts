@@ -27,13 +27,18 @@ export async function createStructuralTakeoffEstimate(fd: FormData) {
     .select("company_id,role").eq("company_id", companyId).eq("user_id", user.id).maybeSingle();
   if (memberError) throw new Error(memberError.message);
   if (!member) throw new Error("لا تملك عضوية في الشركة المحددة.");
-  if (!["owner", "admin", "manager"].includes(member.role)) throw new Error("إنشاء الحصر متاح لإدارة الشركة فقط.");
+  if (!["owner", "admin", "manager", "engineer"].includes(member.role)) {
+    throw new Error("إنشاء الحصر متاح للمهندس أو إدارة الشركة.");
+  }
+  if (member.role === "engineer" && !projectId) {
+    throw new Error("المهندس يستطيع إنشاء الحصر داخل مشروع مسند إليه فقط.");
+  }
 
   if (projectId) {
     const { data: project, error } = await supabase.from("projects").select("id,company_id,currency")
       .eq("id", projectId).eq("company_id", companyId).maybeSingle();
     if (error) throw new Error(error.message);
-    if (!project) throw new Error("المشروع المحدد لا يتبع الشركة.");
+    if (!project) throw new Error("المشروع المحدد لا يتبع الشركة أو غير مسند إليك.");
     if (project.currency && project.currency !== currency) throw new Error("عملة الحصر يجب أن تطابق عملة المشروع.");
   }
 
