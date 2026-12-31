@@ -4,9 +4,6 @@ on:
   push:
     branches:
       - feat/cloudflare-opennext-deploy
-    paths:
-      - "apps/web/package.json"
-      - "pnpm-workspace.yaml"
 
 permissions:
   contents: write
