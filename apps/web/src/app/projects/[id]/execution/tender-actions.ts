@@ -67,7 +67,10 @@ export async function submitTenderBid(fd: FormData) {
   const notes = String(fd.get("notes") || "").trim();
   const currency = String(fd.get("currency") || "SDG");
   if (!projectId || !taskId || !companyId) throw new Error("بيانات العرض غير مكتملة");
-  if (!Number.isFinite(amount) || amount <= 0 || !Number.isInteger(duration) || duration <= 0) throw new Error("السعر ومدة التنفيذ غير صحيحين");
+  if (!Number.isFinite(amount) || amount <= 0 || amount > Number.MAX_SAFE_INTEGER ||
+      !Number.isSafeInteger(duration) || duration <= 0 || duration > 36500) {
+    throw new Error("السعر أو مدة التنفيذ غير صحيحين؛ الحد الأقصى لمدة التنفيذ 36500 يوم.");
+  }
   if (!["SDG", "USD", "SAR"].includes(currency)) throw new Error("العملة غير مدعومة");
   if (notes.length > 2000) throw new Error("الملاحظات يجب ألا تتجاوز 2000 حرف");
   const supabase = await createClient();
