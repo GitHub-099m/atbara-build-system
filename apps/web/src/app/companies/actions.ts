@@ -3,6 +3,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { sendCompanyInvitationEmail } from "@/lib/email/company-invitation";
 
 export async function createCompany(formData: FormData) {
   const supabase = await createClient();
@@ -46,8 +47,25 @@ export async function createInvitation(formData: FormData) {
   }
   const invite = Array.isArray(data) ? data[0] : data;
   if (!invite?.invitation_token) redirect("/companies?error=invite_failed");
+
+  const companyId = String(formData.get("company_id") || "");
+  const email = String(formData.get("email") || "").trim();
+  const role = String(formData.get("role") || "engineer");
+  const { data: company } = await supabase.from("companies").select("name").eq("id", companyId).single();
+  const baseUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://atbara-build-system.mohanadmanga0905.workers.dev").replace(/\\/$/, "");
+  const inviteUrl = baseUrl + "/invitations/accept?token=" + encodeURIComponent(invite.invitation_token);
+  const roleNames: Record<string, string> = {
+    admin: "مدير النظام", manager: "مدير", engineer: "مهندس",
+    supervisor: "مهندس مشرف", client: "عميل", contractor: "مقاول",
+  };
+  const emailStatus = await sendCompanyInvitationEmail({
+    to: email,
+    companyName: company?.name || "شركة عطبرة",
+    roleName: roleNames[role] || role,
+    inviteUrl,
+  });
   revalidatePath("/companies");
-  redirect("/companies?invite=" + invite.invitation_token);
+  redirect("/companies?invite=" + invite.invitation_token + "&mail=" + emailStatus);
 }
 
 export async function acceptInvitation(formData: FormData) {
