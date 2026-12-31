@@ -206,7 +206,8 @@ export async function updateTaskDetails(fd: FormData) {
 export async function updateTaskProgress(fd: FormData) {
   const projectId = String(fd.get("project_id") || "");
   const taskId = String(fd.get("task_id") || "");
-  const progress = Number(fd.get("progress"));
+  const progressRaw = String(fd.get("progress") ?? "").trim();
+  const progress = progressRaw ? Number(progressRaw) : Number.NaN;
   if (!taskId || !Number.isInteger(progress) || progress < 0 || progress > 100) {
     throw new Error("نسبة الإنجاز يجب أن تكون بين 0 و100");
   }
@@ -221,7 +222,8 @@ export async function updateTaskProgress(fd: FormData) {
 export async function updateContractorTaskProgress(fd: FormData) {
   const projectId = String(fd.get("project_id") || "");
   const taskId = String(fd.get("task_id") || "");
-  const progress = Number(fd.get("progress"));
+  const progressRaw = String(fd.get("progress") ?? "").trim();
+  const progress = progressRaw ? Number(progressRaw) : Number.NaN;
   if (!projectId || !taskId || !Number.isInteger(progress) || progress < 0 || progress > 100) {
     throw new Error("راجع المشروع والعمل ونسبة الإنجاز من 0 إلى 100");
   }
