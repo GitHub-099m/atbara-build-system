@@ -1,41 +1,12 @@
-import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-export async function middleware(request: NextRequest) {
-  let response = NextResponse.next({ request });
-
-  // Public entry pages do not need an auth round-trip to Supabase.
-  // Avoid delaying the landing page (and login screen) on a network call.
-  const pathname = request.nextUrl.pathname;
-  if (pathname === "/" || pathname === "/login") return response;
-
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-
-  if (!url || !key) return response;
-
-  const supabase = createServerClient(url, key, {
-    cookies: {
-      getAll() {
-        return request.cookies.getAll();
-      },
-      setAll(cookiesToSet: Parameters<import("@supabase/ssr").SetAllCookies>[0]) {
-        cookiesToSet.forEach(({ name, value }) => {
-          request.cookies.set(name, value);
-        });
-
-        response = NextResponse.next({ request });
-
-        cookiesToSet.forEach(({ name, value, options }) => {
-          response.cookies.set(name, value, options);
-        });
-      },
-    },
-  });
-
-  await supabase.auth.getUser();
-
-  return response;
+/**
+ * Authentication is verified by each protected server page and server action.
+ * Avoid a second Supabase network request in middleware on every navigation.
+ * This middleware intentionally does not authorize requests.
+ */
+export function middleware(_request: NextRequest) {
+  return NextResponse.next();
 }
 
 export const config = {
