@@ -99,6 +99,12 @@ export async function createEngineeringEstimate(formData: FormData) {
     .eq("user_id", user.id)
     .maybeSingle();
   if (!membership) throw new Error("لا تملك عضوية في الشركة المحددة.");
+  if (!["owner", "admin", "manager", "engineer"].includes(membership.role)) {
+    throw new Error("إنشاء التقدير متاح للمهندس وإدارة الشركة فقط.");
+  }
+  if (membership.role === "engineer" && !projectId) {
+    throw new Error("المهندس يستطيع إنشاء تقدير داخل مشروع مسند إليه فقط.");
+  }
 
   if (projectId) {
     const { data: project } = await supabase
@@ -107,7 +113,7 @@ export async function createEngineeringEstimate(formData: FormData) {
       .eq("id", projectId)
       .eq("company_id", companyId)
       .maybeSingle();
-    if (!project) throw new Error("المشروع المحدد لا يتبع هذه الشركة.");
+    if (!project) throw new Error("المشروع المحدد لا يتبع الشركة أو غير مسند إليك.");
   }
 
   const payload = {
