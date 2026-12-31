@@ -10,6 +10,7 @@ async function authorized(projectId: string, allowedRoles?: string[]) {
     supabase.auth.getUser(),
     supabase.from("projects").select("id,company_id").eq("id", projectId).maybeSingle(),
   ]);
+  if (authResult.error) throw new Error(authResult.error.message);
   const user = authResult.data.user;
   if (!user) redirect("/login");
   if (projectResult.error) throw new Error(projectResult.error.message);
@@ -115,6 +116,9 @@ export async function createTasksFromEstimate(fd: FormData) {
       : null;
   const rows = Array.isArray(payload?.items) ? payload.items : [];
   if (!rows.length) throw new Error("لا يحتوي التقدير على بنود كميات قابلة للترحيل.");
+  if (rows.length > 1000 || rows.some(item => !item || typeof item !== "object" || Array.isArray(item))) {
+    throw new Error("بنود التقدير غير صالحة أو تجاوزت الحد الأقصى المسموح به (1000 بند).");
+  }
   const marker = "estimate:" + estimateId + ":";
   const { data: existing, error: existingError } = await supabase.from("project_tasks")
     .select("id").eq("project_id", projectId).like("specifications", marker + "%").limit(1);
@@ -136,8 +140,8 @@ export async function createTasksFromEstimate(fd: FormData) {
       created_by: user.id,
     };
   });
-  if (tasks.some(task => !Number.isFinite(task.quantity) || task.quantity <= 0 ||
-      !Number.isFinite(task.budget) || task.budget < 0 || task.name.length > 160 ||
+  if (tasks.some(task => !Number.isFinite(task.quantity) || task.quantity <= 0 || task.quantity > Number.MAX_SAFE_INTEGER ||
+      !Number.isFinite(task.budget) || task.budget < 0 || task.budget > Number.MAX_SAFE_INTEGER || task.name.length > 160 ||
       task.unit.length > 30 || task.specifications.length > 5000)) {
     throw new Error("يتضمن التقدير كمية أو تكلفة أو بيانات بند غير صالحة.");
   }
@@ -166,8 +170,8 @@ export async function updateTaskDetails(fd: FormData) {
       tradeCategory.length > 80 || unit.length > 30) {
     throw new Error("راجع اسم العمل والوصف والمواصفات.");
   }
-  if ((quantity !== null && (!Number.isFinite(quantity) || quantity <= 0)) ||
-      !Number.isFinite(budget) || budget < 0) {
+  if ((quantity !== null && (!Number.isFinite(quantity) || quantity <= 0 || quantity > Number.MAX_SAFE_INTEGER)) ||
+      !Number.isSafeInteger(budget) || budget < 0) {
     throw new Error("الكمية أو الميزانية غير صحيحة.");
   }
 
