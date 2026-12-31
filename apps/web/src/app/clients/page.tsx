@@ -1,8 +1,9 @@
 import { createClient } from "@/lib/supabase/server";
-import { createClientRecord } from "./actions";
+import { createClientRecord, updateClientRecord } from "./actions";
 import Link from "next/link";
 
-export default async function ClientsPage() {
+export default async function ClientsPage({ searchParams }: { searchParams: Promise<{ updated?: string; saved?: string }> }) {
+  const params = await searchParams;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
 
@@ -39,7 +40,7 @@ export default async function ClientsPage() {
   ] = await Promise.all([
     supabase.from("companies").select("id, name").in("id", companyIds),
     supabase.from("clients")
-      .select("id, company_id, name, phone, email, address, notes")
+      .select("id, company_id, user_id, name, phone, email, address, notes")
       .in("company_id", companyIds)
       .order("created_at", { ascending: false }),
   ]);
@@ -63,6 +64,8 @@ export default async function ClientsPage() {
         <div className="project-shape shape-one"></div>
         <div className="project-shape shape-two"></div>
       </section>
+      {params.updated && <section className="project-card" role="status" style={{ marginBottom: 18 }}>تم تحديث بيانات العميل بنجاح.</section>}
+      {params.saved && <section className="project-card" role="status" style={{ marginBottom: 18 }}>تمت إضافة العميل بنجاح.</section>}
       {(companies || []).map(company => {
         const companyClients = (clients || []).filter(c => c.company_id === company.id);
         return (
@@ -124,6 +127,21 @@ export default async function ClientsPage() {
                             <strong>ملاحظات العميل:</strong>
                             <p>{client.notes || "لا توجد ملاحظات مسجلة"}</p>
                           </div>
+                          {[ "owner", "admin", "manager" ].includes((memberships || []).find(m => m.company_id === company.id)?.role || "") && (
+                            <details style={{ marginTop: 12 }}>
+                              <summary style={{ cursor: "pointer", fontWeight: 700 }}>تعديل بيانات العميل</summary>
+                              <form action={updateClientRecord} className="project-form" style={{ marginTop: 12 }}>
+                                <input type="hidden" name="client_id" value={client.id} />
+                                <label>اسم العميل<input name="name" required minLength={2} maxLength={160} defaultValue={client.name} /></label>
+                                <label>رقم الهاتف<input name="phone" type="tel" maxLength={40} defaultValue={client.phone || ""} /></label>
+                                {!client.user_id && <label>البريد الإلكتروني<input name="email" type="email" maxLength={254} defaultValue={client.email || ""} /></label>}
+                                {client.user_id && <p>البريد مرتبط بحساب مستخدم ولا يمكن تغييره من هنا.</p>}
+                                <label>العنوان<input name="address" maxLength={500} defaultValue={client.address || ""} /></label>
+                                <label>ملاحظات<textarea name="notes" rows={3} maxLength={5000} defaultValue={client.notes || ""} /></label>
+                                <button className="project-button" type="submit">حفظ بيانات العميل ←</button>
+                              </form>
+                            </details>
+                          )}
                         </div>
                       </article>
                     ))}
