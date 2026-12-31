@@ -20,8 +20,13 @@ export default async function ExecutionPage({params}:{params:Promise<{id:string}
   const {data:project}=await supabase.from("projects").select("id,name,company_id,currency").eq("id",id).maybeSingle();
   if(!project) notFound();
   const {data:membership}=await supabase.from("company_members").select("role").eq("company_id",project.company_id).eq("user_id",user.id).maybeSingle();
-  const isOwner=!!membership;
   const canManage=!!membership&&["owner","admin","manager"].includes(membership.role);
+  const isOwner=canManage;
+  const {data:projectAssignment}=membership && ["engineer","supervisor"].includes(membership.role)
+    ? await supabase.from("project_members").select("id").eq("project_id",id).eq("user_id",user.id).maybeSingle()
+    : {data:null};
+  const isAssignedStaff=!!projectAssignment;
+  const canBid=!membership || membership.role==="contractor";
   const [{data:stages},{data:tasks,error:tasksError},{data:contractors},{data:myMemberships}] = await Promise.all([
     supabase.from("project_stages").select("*").eq("project_id",id).order("sort_order"),
     supabase.from("project_tasks").select("*").eq("project_id",id).order("created_at"),
@@ -60,9 +65,9 @@ export default async function ExecutionPage({params}:{params:Promise<{id:string}
     </section>}
 
     <section className={styles.stages}>
-      <div className={styles.sectionHead}><div><span className={styles.kickerDark}>02 / خطة العمل</span><h2>{isOwner?"مراحل التنفيذ والأعمال":"بنود مطروحة للمنافسة"}</h2><p>{isOwner?"تابع الأعمال ونسب الإنجاز أو اطرح بنوداً للمقاولين.":"قدّم عرض شركتك على أي بند مفتوح."}</p></div><span className={styles.count}>{number(isOwner?stageList.length:openTasks.length)} {isOwner?"مراحل":"بنود مفتوحة"}</span></div>
+      <div className={styles.sectionHead}><div><span className={styles.kickerDark}>02 / خطة العمل</span><h2>{isOwner?"مراحل التنفيذ والأعمال":isAssignedStaff?"الأعمال في المشروع المسند إليك":"بنود مطروحة للمنافسة"}</h2><p>{isOwner?"تابع الأعمال ونسب الإنجاز أو اطرح بنوداً للمقاولين.":isAssignedStaff?"استعرض مراحل المشروع والأعمال المسندة إليك دون بيانات الميزانية أو أدوات الإدارة.":"قدّم عرض شركتك على أي بند مفتوح."}</p></div><span className={styles.count}>{number(isOwner||isAssignedStaff?stageList.length:openTasks.length)} {isOwner||isAssignedStaff?"مراحل":"بنود مفتوحة"}</span></div>
       {tasksError&&<p className={styles.error}>تعذر تحميل الأعمال: {tasksError.message}</p>}
-      {isOwner&&stageList.map((stage,index)=>{
+      {(isOwner||isAssignedStaff)&&stageList.map((stage,index)=>{
         const items=taskList.filter(t=>t.stage_id===stage.id);
         return <article className={styles.stage} key={stage.id}>
           <div className={styles.stageHead}><div className={styles.stageName}><b>{String(index+1).padStart(2,"0")}</b><div><h3>{stage.name}</h3><p>{stage.description||"لا يوجد وصف"}</p></div></div><span className={styles.status}>{stage.status}</span></div>
@@ -70,8 +75,8 @@ export default async function ExecutionPage({params}:{params:Promise<{id:string}
           {items.map(task=><div className={styles.task} key={task.id}>
             <div className={styles.taskTitle}><strong>{task.name}</strong><span>{task.trade_category||"عمل عام"}</span></div>
             <p className={styles.muted}>{task.specifications||task.description||"لا توجد مواصفات إضافية"}</p>
-            <div className={styles.meta}><span>الكمية<b>{task.quantity??"—"} {task.unit||""}</b></span><span>الميزانية<b>{number(task.budget)} {project.currency||"SDG"}</b></span><span>التنفيذ<b>{task.execution_mode==="direct"?"مباشر":"مقاول فرعي"}</b></span></div>
-            <form action={updateTaskProgress} className={styles.update}><input type="hidden" name="project_id" value={id}/><input type="hidden" name="task_id" value={task.id}/><label>نسبة الإنجاز %<input name="progress" type="number" min="0" max="100" defaultValue={task.progress} required/></label><button className={styles.secondary}>حفظ التحديث</button></form>
+            <div className={styles.meta}><span>الكمية<b>{task.quantity??"—"} {task.unit||""}</b></span>{isOwner&&<span>الميزانية<b>{number(task.budget)} {project.currency||"SDG"}</b></span>}<span>التنفيذ<b>{task.execution_mode==="direct"?"مباشر":"مقاول فرعي"}</b></span></div>
+            {canManage&&<form action={updateTaskProgress} className={styles.update}><input type="hidden" name="project_id" value={id}/><input type="hidden" name="task_id" value={task.id}/><label>نسبة الإنجاز %<input name="progress" type="number" min="0" max="100" defaultValue={task.progress} required/></label><button className={styles.secondary}>حفظ التحديث</button></form>}
             {task.bidding_status==="open"&&<div style={{marginTop:8,color:"#18765f",fontWeight:700}}>مفتوح للمنافسة · {(bids||[]).filter(b=>b.task_id===task.id).length} عروض</div>}
             {canManage&&<div style={{marginTop:12}}>{(bids||[]).filter(b=>b.task_id===task.id&&["pending","accepted"].includes(b.status)).map(b=>{const rank=(comparison||[]).find((c: any)=>c.task_id===b.task_id&&c.contractor_company_id===b.contractor_company_id&&c.currency===b.currency);return <div key={b.id} style={{display:"flex",justifyContent:"space-between",gap:8,flexWrap:"wrap",padding:"8px 0",borderTop:"1px solid #e5ecef"}}><span>{rank?"الترتيب "+rank.rank_in_currency+" · ":""}{names.get(b.contractor_company_id)||"شركة مقاولات"} — <b>{number(b.amount)} {b.currency}</b> — {b.duration_days} يوم ({b.status}){rank&&rank.within_budget!==null?(rank.within_budget?" · ضمن الميزانية":" · أعلى من الميزانية"):""}</span>{b.status==="pending"&&<form action={awardTenderBid}><input type="hidden" name="project_id" value={id}/><input type="hidden" name="bid_id" value={b.id}/><button style={btn}>اعتماد العرض</button></form>}</div>})}</div>}
           </div>)}
@@ -79,8 +84,8 @@ export default async function ExecutionPage({params}:{params:Promise<{id:string}
         </article>
       })}
       {isOwner&&!stageList.length&&<div className={styles.empty}><h3>أضف المرحلة الأولى</h3><p>بعد إضافة المرحلة يمكنك تسجيل بنود المشروع وطرحها للمنافسة.</p></div>}
-      {!isOwner&&openTasks.map(task=><article className={styles.stage} key={task.id}><span className={styles.kickerDark}>{task.trade_category||"أعمال عامة"}</span><h3>{task.name}</h3><p className={styles.muted}>{task.specifications||task.description}</p><div className={styles.meta}><span>الكمية<b>{task.quantity} {task.unit}</b></span><span>الميزانية التقديرية<b>{number(task.budget)} {project.currency||"SDG"}</b></span><span>إغلاق المنافسة<b>{task.bid_deadline?new Date(task.bid_deadline).toLocaleString("ar"):"غير محدد"}</b></span></div>{(ownBids||[]).filter(b=>b.task_id===task.id).map(b=><div key={b.id} style={{marginTop:12,padding:10,background:"#f1f7f8",borderRadius:9}}><b>عرض شركتك:</b> {number(b.amount)} {b.currency} · {b.duration_days} يوم · {b.status}{b.status==="pending"&&<form action={withdrawTenderBid} style={{marginTop:8}}><input type="hidden" name="project_id" value={id}/><input type="hidden" name="bid_id" value={b.id}/><button className={styles.secondary}>سحب العرض</button></form>}</div>)}{ownBidCompanies.length>0&&!(ownBids||[]).some(b=>b.task_id===task.id)&&<form action={submitTenderBid} className={styles.form} style={{marginTop:14}}><input type="hidden" name="project_id" value={id}/><input type="hidden" name="task_id" value={task.id}/><label>الشركة المقدمة<select name="contractor_company_id" style={field}>{ownBidCompanies.map(cid=><option key={cid} value={cid}>{names.get(cid)||"شركتي"}</option>)}</select></label><div className={styles.formCols}><label>قيمة العرض<input name="amount" type="number" min="0.01" step="0.01" required style={field}/></label><label>العملة<select name="currency" style={field}><option>SDG</option><option>USD</option><option>SAR</option></select></label><label>مدة التنفيذ (يوم)<input name="duration_days" type="number" min="1" required style={field}/></label></div><label>ملاحظات<textarea name="notes" rows={2}/></label><button className={styles.primary}>إرسال عرض السعر ←</button></form>}</article>)}
-      {!isOwner&&assignedTasks.length>0&&<section className={styles.panel} style={{marginTop:20}}>
+      {canBid&&openTasks.map(task=><article className={styles.stage} key={task.id}><span className={styles.kickerDark}>{task.trade_category||"أعمال عامة"}</span><h3>{task.name}</h3><p className={styles.muted}>{task.specifications||task.description}</p><div className={styles.meta}><span>الكمية<b>{task.quantity} {task.unit}</b></span><span>الميزانية التقديرية<b>{number(task.budget)} {project.currency||"SDG"}</b></span><span>إغلاق المنافسة<b>{task.bid_deadline?new Date(task.bid_deadline).toLocaleString("ar"):"غير محدد"}</b></span></div>{(ownBids||[]).filter(b=>b.task_id===task.id).map(b=><div key={b.id} style={{marginTop:12,padding:10,background:"#f1f7f8",borderRadius:9}}><b>عرض شركتك:</b> {number(b.amount)} {b.currency} · {b.duration_days} يوم · {b.status}{b.status==="pending"&&<form action={withdrawTenderBid} style={{marginTop:8}}><input type="hidden" name="project_id" value={id}/><input type="hidden" name="bid_id" value={b.id}/><button className={styles.secondary}>سحب العرض</button></form>}</div>)}{ownBidCompanies.length>0&&!(ownBids||[]).some(b=>b.task_id===task.id)&&<form action={submitTenderBid} className={styles.form} style={{marginTop:14}}><input type="hidden" name="project_id" value={id}/><input type="hidden" name="task_id" value={task.id}/><label>الشركة المقدمة<select name="contractor_company_id" style={field}>{ownBidCompanies.map(cid=><option key={cid} value={cid}>{names.get(cid)||"شركتي"}</option>)}</select></label><div className={styles.formCols}><label>قيمة العرض<input name="amount" type="number" min="0.01" step="0.01" required style={field}/></label><label>العملة<select name="currency" style={field}><option>SDG</option><option>USD</option><option>SAR</option></select></label><label>مدة التنفيذ (يوم)<input name="duration_days" type="number" min="1" required style={field}/></label></div><label>ملاحظات<textarea name="notes" rows={2}/></label><button className={styles.primary}>إرسال عرض السعر ←</button></form>}</article>)}
+      {canBid&&assignedTasks.length>0&&<section className={styles.panel} style={{marginTop:20}}>
         <div className={styles.panelHead}><div><span className={styles.kickerDark}>04 / الأعمال المسندة</span><h2>الأعمال المعتمدة لشركتك</h2><p>حدّث نسبة الإنجاز للأعمال التي تم ترسيتها على شركتك.</p></div><b className={styles.symbol}>✓</b></div>
         <div className={styles.form}>{assignedTasks.map(task=><article key={task.id} className={styles.stage}>
           <div className={styles.taskTitle}><strong>{task.name}</strong><span>عمل مسند لشركتك</span></div>
@@ -93,7 +98,7 @@ export default async function ExecutionPage({params}:{params:Promise<{id:string}
           </form>
         </article>)}</div>
       </section>}
-      {!isOwner&&!openTasks.length&&!assignedTasks.length&&<div className={styles.empty}><h3>لا توجد أعمال متاحة حالياً</h3><p>ستظهر هنا المنافسات المفتوحة والأعمال التي تم إسنادها إلى شركتك.</p></div>}
+      {canBid&&!openTasks.length&&!assignedTasks.length&&<div className={styles.empty}><h3>لا توجد أعمال متاحة حالياً</h3><p>ستظهر هنا المنافسات المفتوحة والأعمال التي تم إسنادها إلى شركتك.</p></div>}
     </section>
 
     {canManage&&<section className={styles.panel} style={{marginTop:24}}>

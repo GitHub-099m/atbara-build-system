@@ -17,7 +17,7 @@ export default async function ClientsPage() {
 
   const { data: memberships, error } = await supabase
     .from("company_members")
-    .select("company_id")
+    .select("company_id,role")
     .eq("user_id", user.id);
 
   if (error) throw new Error(error.message);
@@ -75,7 +75,7 @@ export default async function ClientsPage() {
               <span className="company-mark">◆</span>
             </div>
             <div className="project-content-grid">
-              <section className="project-card">
+              {[ "owner", "admin", "manager" ].includes((memberships || []).find(m => m.company_id === company.id)?.role || "") && <section className="project-card">
                 <div className="section-title">
                   <span className="section-icon">＋</span>
                   <div><h3>إضافة عميل جديد</h3><p>بيانات العميل ووسائل التواصل</p></div>
@@ -99,7 +99,7 @@ export default async function ClientsPage() {
                   </label>
                   <button className="project-button" type="submit">حفظ العميل ←</button>
                 </form>
-              </section>
+              </section>}
               <section className="project-card">
                 <div className="section-title">
                   <span className="section-icon">▤</span>

@@ -24,12 +24,12 @@ export async function createClientRecord(formData: FormData) {
 
   const { data: membership } = await supabase
     .from("company_members")
-    .select("company_id")
+    .select("company_id,role")
     .eq("company_id", companyId)
     .eq("user_id", user.id)
     .maybeSingle();
 
-  if (!membership) throw new Error("ليس لديك صلاحية لهذه الشركة");
+  if (!membership || !["owner", "admin", "manager"].includes(membership.role)) throw new Error("إضافة العملاء متاحة لمالك الشركة والمديرين فقط.");
 
   const { error } = await supabase.from("clients").insert({
     company_id: companyId,
