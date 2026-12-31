@@ -1,18 +1,31 @@
-import { capturePostHogException } from "./lib/monitoring/posthog";
+// Report uncaught browser errors to a same-origin server endpoint.
+// The PostHog project token stays on the server and is never exposed to visitors.
+function reportBrowserException(error: unknown, source: string) {
+  if (typeof window === "undefined") return;
+  const value = error instanceof Error
+    ? { name: error.name, message: error.message, stack: error.stack }
+    : { name: "Error", message: String(error) };
 
-// Capture uncaught browser errors without collecting page content or user data.
+  void fetch("/api/monitoring/error", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      ...value,
+      source,
+      pathname: window.location.pathname,
+    }),
+    keepalive: true,
+  }).catch(() => {
+    // Monitoring must never interfere with the application.
+  });
+}
+
 if (typeof window !== "undefined") {
   window.addEventListener("error", (event) => {
-    void capturePostHogException(event.error || event.message, {
-      $exception_source: "browser",
-      $current_url: window.location.pathname,
-    });
+    reportBrowserException(event.error || event.message, "browser");
   });
 
   window.addEventListener("unhandledrejection", (event) => {
-    void capturePostHogException(event.reason, {
-      $exception_source: "browser-unhandled-rejection",
-      $current_url: window.location.pathname,
-    });
+    reportBrowserException(event.reason, "browser-unhandled-rejection");
   });
 }
