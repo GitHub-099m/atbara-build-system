@@ -49,7 +49,7 @@ export async function createTradeTakeoffEstimate(fd: FormData) {
       .maybeSingle();
 
     if (error) throw new Error(error.message);
-    if (!project) throw new Error("المشروع لا يتبع الشركة المحددة.");
+    if (!project) throw new Error("المشروع لا يتبع الشركة المحددة أو غير مسند إليك.");
     if (project.currency && project.currency !== currency) {
       throw new Error("عملة الحصر يجب أن تطابق عملة المشروع.");
     }
