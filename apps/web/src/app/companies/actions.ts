@@ -88,11 +88,20 @@ export async function assignProjectMember(formData: FormData) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
-  const projectId = String(formData.get("project_id") || "");
-  const memberId = String(formData.get("user_id") || "");
+  const projectId = String(formData.get("project_id") || "").trim();
+  const memberId = String(formData.get("user_id") || "").trim();
+  if (!projectId || !memberId) throw new Error("حدد المشروع والعضو المطلوب إسناده.");
   const { data: project, error: projectError } = await supabase
-    .from("projects").select("id,company_id").eq("id", projectId).single();
-  if (projectError || !project) throw new Error("المشروع غير موجود أو لا تملك صلاحية الوصول إليه");
+    .from("projects").select("id,company_id").eq("id", projectId).maybeSingle();
+  if (projectError) throw new Error(projectError.message);
+  if (!project) throw new Error("المشروع غير موجود أو لا تملك صلاحية الوصول إليه");
+  const { data: actor, error: actorError } = await supabase
+    .from("company_members").select("role").eq("company_id", project.company_id)
+    .eq("user_id", user.id).maybeSingle();
+  if (actorError) throw new Error(actorError.message);
+  if (!actor || !["owner", "admin", "manager"].includes(actor.role)) {
+    throw new Error("إسناد أعضاء المشروع متاح لمالك الشركة والمديرين المخوّلين فقط.");
+  }
   const { data: member, error: memberError } = await supabase
     .from("company_members").select("role").eq("company_id", project.company_id)
     .eq("user_id", memberId).maybeSingle();
@@ -113,9 +122,22 @@ export async function removeProjectMember(formData: FormData) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
+  const projectId = String(formData.get("project_id") || "").trim();
+  const memberId = String(formData.get("user_id") || "").trim();
+  if (!projectId || !memberId) throw new Error("حدد المشروع والعضو المطلوب إلغاء إسناده.");
+  const { data: project, error: projectError } = await supabase
+    .from("projects").select("id,company_id").eq("id", projectId).maybeSingle();
+  if (projectError) throw new Error(projectError.message);
+  if (!project) throw new Error("المشروع غير موجود أو لا تملك صلاحية الوصول إليه.");
+  const { data: actor, error: actorError } = await supabase
+    .from("company_members").select("role").eq("company_id", project.company_id)
+    .eq("user_id", user.id).maybeSingle();
+  if (actorError) throw new Error(actorError.message);
+  if (!actor || !["owner", "admin", "manager"].includes(actor.role)) {
+    throw new Error("إلغاء إسناد أعضاء المشروع متاح لمالك الشركة والمديرين المخوّلين فقط.");
+  }
   const { error } = await supabase.from("project_members")
-    .delete().eq("project_id", String(formData.get("project_id") || ""))
-    .eq("user_id", String(formData.get("user_id") || ""));
+    .delete().eq("project_id", projectId).eq("user_id", memberId);
   if (error) throw new Error(error.message);
   revalidatePath("/companies"); revalidatePath("/projects");
 }
