@@ -28,7 +28,7 @@ export async function createFinancialEntry(fd: FormData) {
   if (!companyId || !projectId || !allowedTypes.includes(type) ||
       category.length < 2 || category.length > 120 ||
       description.length < 2 || description.length > 500 ||
-      !Number.isFinite(amount) || amount <= 0 ||
+      !Number.isFinite(amount) || amount <= 0 || amount > Number.MAX_SAFE_INTEGER ||
       !["SDG", "USD", "SAR"].includes(currency) || !validDate ||
       String(fd.get("reference") || "").trim().length > 120 ||
       String(fd.get("notes") || "").trim().length > 5000) {
