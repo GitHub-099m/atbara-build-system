@@ -15,19 +15,16 @@ function exceptionFrames(stack?: string) {
   }));
 }
 
-/**
- * Sends a minimal exception event directly to PostHog.
- * Both settings are optional so monitoring can never prevent the app from booting.
- */
+/** Send exception events to PostHog without allowing monitoring to break requests. */
 export async function capturePostHogException(
   thrown: unknown,
   extra: Record<string, unknown> = {},
 ) {
-  const apiKey = process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN;
-  const host = process.env.NEXT_PUBLIC_POSTHOG_HOST || "https://us.i.posthog.com";
+  const apiKey = process.env.POSTHOG_PROJECT_TOKEN;
+  const host = process.env.POSTHOG_HOST || "https://us.i.posthog.com";
   if (!apiKey) {
     if (process.env.NODE_ENV !== "production") {
-      console.warn("NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN is not configured; exception events will not be sent.");
+      console.warn("POSTHOG_PROJECT_TOKEN is not configured; exception events will not be sent.");
     }
     return;
   }
@@ -36,7 +33,6 @@ export async function capturePostHogException(
   const message = typeof thrown === "string"
     ? thrown
     : error.message || "Unknown application exception";
-  const stack = error.stack || "";
   const eventId = globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random()}`;
 
   const payload = {
@@ -50,10 +46,10 @@ export async function capturePostHogException(
         type: error.name || "Error",
         value: message,
         mechanism: { type: "generic", handled: false },
-        stacktrace: { type: "raw", frames: exceptionFrames(stack) },
+        stacktrace: { type: "raw", frames: exceptionFrames(error.stack) },
       }],
       $exception_fingerprint: error.digest || undefined,
-      $lib: "atbara-posthog-error-capture",
+      $lib: "atbara-worker-error-capture",
       $process_person_profile: false,
       ...extra,
     },
