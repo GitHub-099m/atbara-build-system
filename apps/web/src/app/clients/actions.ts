@@ -20,7 +20,7 @@ export async function createClientRecord(formData: FormData) {
 
   if (!companyId || name.length < 2 || name.length > 160 ||
       phone.length > 40 || email.length > 254 || address.length > 500 || notes.length > 5000 ||
-      (email && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))) {
+      (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
     throw new Error("راجع بيانات العميل؛ الاسم والبريد والهاتف وبقية الحقول يجب أن تكون صحيحة.");
   }
 
