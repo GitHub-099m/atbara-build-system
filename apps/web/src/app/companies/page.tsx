@@ -181,6 +181,7 @@ export default async function CompaniesPage({
 
             <AiWorkspace companyId={company.id} companyName={company.name} />
 
+            {assignmentManageable.has(company.id) && <>
             <section className="project-card" style={{ marginTop: 18 }}>
               <div className="section-title">
                 <span className="section-icon">⌖</span>
@@ -306,6 +307,7 @@ export default async function CompaniesPage({
                 )}
               </section>
             </div>
+            </>}
           </section>
         );
       })}
