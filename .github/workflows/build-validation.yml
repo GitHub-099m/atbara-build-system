@@ -32,3 +32,8 @@ jobs:
         env:
           NEXT_PUBLIC_SUPABASE_URL: https://build-validation.supabase.co
           NEXT_PUBLIC_SUPABASE_ANON_KEY: build-validation-placeholder
+      - name: Build Cloudflare Worker with OpenNext
+        run: pnpm --filter web exec opennextjs-cloudflare build
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://build-validation.supabase.co
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: build-validation-placeholder
