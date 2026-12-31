@@ -7,7 +7,8 @@ import { sendCompanyInvitationEmail } from "@/lib/email/company-invitation";
 
 export async function createCompany(formData: FormData) {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError) throw new Error(authError.message);
   if (!user) redirect("/login");
   const name = String(formData.get("name") || "").trim();
   const rawSlug = String(formData.get("slug") || "").trim();
@@ -26,7 +27,8 @@ export async function createCompany(formData: FormData) {
 
 export async function createInvitation(formData: FormData) {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError) throw new Error(authError.message);
   if (!user) redirect("/login");
   const { data, error } = await supabase.rpc("create_company_invitation", {
     p_company_id: String(formData.get("company_id") || ""),
@@ -51,7 +53,8 @@ export async function createInvitation(formData: FormData) {
   const companyId = String(formData.get("company_id") || "");
   const email = String(formData.get("email") || "").trim();
   const role = String(formData.get("role") || "engineer");
-  const { data: company } = await supabase.from("companies").select("name").eq("id", companyId).single();
+  const { data: company, error: companyError } = await supabase.from("companies").select("name").eq("id", companyId).single();
+  if (companyError || !company) throw new Error("تعذر التحقق من اسم الشركة لإرسال الدعوة.");
   const configuredBaseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://atbara-build-system.mohanadmanga0905.workers.dev";
   const baseUrl = configuredBaseUrl.endsWith("/") ? configuredBaseUrl.slice(0, -1) : configuredBaseUrl;
   const inviteUrl = baseUrl + "/invitations/accept?token=" + encodeURIComponent(invite.invitation_token);
@@ -71,7 +74,8 @@ export async function createInvitation(formData: FormData) {
 
 export async function acceptInvitation(formData: FormData) {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError) throw new Error(authError.message);
   if (!user) redirect("/login");
   const { error } = await supabase.rpc("accept_company_invitation", { p_token: String(formData.get("token") || "") });
   if (error) {
@@ -86,7 +90,8 @@ export async function acceptInvitation(formData: FormData) {
 
 export async function assignProjectMember(formData: FormData) {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError) throw new Error(authError.message);
   if (!user) redirect("/login");
   const projectId = String(formData.get("project_id") || "").trim();
   const memberId = String(formData.get("user_id") || "").trim();
@@ -120,7 +125,8 @@ export async function assignProjectMember(formData: FormData) {
 
 export async function removeProjectMember(formData: FormData) {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError) throw new Error(authError.message);
   if (!user) redirect("/login");
   const projectId = String(formData.get("project_id") || "").trim();
   const memberId = String(formData.get("user_id") || "").trim();
