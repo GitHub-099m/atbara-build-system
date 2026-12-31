@@ -174,7 +174,7 @@ export async function updateTaskDetails(fd: FormData) {
   const { supabase } = await authorized(projectId, ["owner", "admin", "manager"]);
   const { data: task, error: taskError } = await supabase
     .from("project_tasks")
-    .select("id,progress,bidding_status")
+    .select("id,progress,bidding_status,specifications")
     .eq("id", taskId).eq("project_id", projectId).maybeSingle();
   if (taskError) throw new Error(taskError.message);
   if (!task) throw new Error("العمل غير موجود في هذا المشروع.");
@@ -190,7 +190,10 @@ export async function updateTaskDetails(fd: FormData) {
   const { error } = await supabase.from("project_tasks").update({
     name,
     description: description || null,
-    specifications: specifications || null,
+    // Keep the estimate-origin marker intact so duplicate BOQ imports remain blocked.
+    specifications: String(task.specifications || "").startsWith("estimate:")
+      ? task.specifications
+      : (specifications || null),
     trade_category: tradeCategory || null,
     quantity,
     unit: unit || null,
