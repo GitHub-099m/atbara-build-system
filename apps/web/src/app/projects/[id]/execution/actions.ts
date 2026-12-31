@@ -147,6 +147,59 @@ export async function createTasksFromEstimate(fd: FormData) {
   redirect("/projects/" + projectId + "/execution");
 }
 
+
+export async function updateTaskDetails(fd: FormData) {
+  const projectId = String(fd.get("project_id") || "");
+  const taskId = String(fd.get("task_id") || "");
+  const name = String(fd.get("name") || "").trim();
+  const description = String(fd.get("description") || "").trim();
+  const specifications = String(fd.get("specifications") || "").trim();
+  const tradeCategory = String(fd.get("trade_category") || "").trim();
+  const unit = String(fd.get("unit") || "").trim();
+  const quantityRaw = String(fd.get("quantity") || "").trim();
+  const budgetRaw = String(fd.get("budget") || "0").trim();
+  const quantity = quantityRaw ? Number(quantityRaw) : null;
+  const budget = Number(budgetRaw || 0);
+
+  if (!projectId || !taskId || name.length < 2 || name.length > 160 ||
+      description.length > 5000 || specifications.length > 5000 ||
+      tradeCategory.length > 80 || unit.length > 30) {
+    throw new Error("راجع اسم العمل والوصف والمواصفات.");
+  }
+  if ((quantity !== null && (!Number.isFinite(quantity) || quantity <= 0)) ||
+      !Number.isFinite(budget) || budget < 0) {
+    throw new Error("الكمية أو الميزانية غير صحيحة.");
+  }
+
+  const { supabase } = await authorized(projectId, ["owner", "admin", "manager"]);
+  const { data: task, error: taskError } = await supabase
+    .from("project_tasks")
+    .select("id,progress,bidding_status")
+    .eq("id", taskId).eq("project_id", projectId).maybeSingle();
+  if (taskError) throw new Error(taskError.message);
+  if (!task) throw new Error("العمل غير موجود في هذا المشروع.");
+  if (Number(task.progress || 0) > 0 || ["open", "awarded"].includes(task.bidding_status)) {
+    throw new Error("لا يمكن تعديل نطاق عمل بدأ تنفيذه أو دخل مرحلة المنافسة/الترسية.");
+  }
+  const { count, error: bidsError } = await supabase
+    .from("project_task_bids").select("id", { count: "exact", head: true })
+    .eq("project_id", projectId).eq("task_id", taskId);
+  if (bidsError) throw new Error(bidsError.message);
+  if ((count || 0) > 0) throw new Error("لا يمكن تعديل عمل لديه عروض مقاولين مسجلة.");
+
+  const { error } = await supabase.from("project_tasks").update({
+    name,
+    description: description || null,
+    specifications: specifications || null,
+    trade_category: tradeCategory || null,
+    quantity,
+    unit: unit || null,
+    budget,
+  }).eq("id", taskId).eq("project_id", projectId);
+  if (error) throw new Error(error.message);
+  refresh(projectId);
+}
+
 export async function updateTaskProgress(fd: FormData) {
   const projectId = String(fd.get("project_id") || "");
   const taskId = String(fd.get("task_id") || "");
