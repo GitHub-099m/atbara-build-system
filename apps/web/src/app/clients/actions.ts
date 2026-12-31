@@ -7,9 +7,9 @@ import { redirect } from "next/navigation";
 export async function createClientRecord(formData: FormData) {
   const supabase = await createClient();
 
-  const { data: { user } } = await supabase.auth.getUser();
-
-  if (!user) throw new Error("يجب تسجيل الدخول أولاً");
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError) throw new Error(authError.message);
+  if (!user) redirect("/login");
 
   const companyId = String(formData.get("company_id") || "");
   const name = String(formData.get("name") || "").trim();
@@ -24,13 +24,14 @@ export async function createClientRecord(formData: FormData) {
     throw new Error("راجع بيانات العميل؛ الاسم والبريد والهاتف وبقية الحقول يجب أن تكون صحيحة.");
   }
 
-  const { data: membership } = await supabase
+  const { data: membership, error: membershipError } = await supabase
     .from("company_members")
     .select("company_id,role")
     .eq("company_id", companyId)
     .eq("user_id", user.id)
     .maybeSingle();
 
+  if (membershipError) throw new Error(membershipError.message);
   if (!membership || !["owner", "admin", "manager"].includes(membership.role)) throw new Error("إضافة العملاء متاحة لمالك الشركة والمديرين فقط.");
 
   const { error } = await supabase.from("clients").insert({
