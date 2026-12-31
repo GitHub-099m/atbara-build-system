@@ -23,7 +23,7 @@ export async function createFinancialEntry(fd: FormData) {
   const relatedTaskId = String(fd.get("related_task_id") || "") || null;
   const date = String(fd.get("transaction_date") || "");
 
-  const validDate = !date || (/^\\d{4}-\\d{2}-\\d{2}$/.test(date) &&
+  const validDate = !date || (/^\d{4}-\d{2}-\d{2}$/.test(date) &&
     !Number.isNaN(Date.parse(date)) && new Date(date).toISOString().slice(0, 10) === date);
   if (!companyId || !projectId || !allowedTypes.includes(type) ||
       category.length < 2 || category.length > 120 ||
