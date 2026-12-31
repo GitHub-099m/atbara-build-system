@@ -151,18 +151,18 @@ export default async function ProjectDetailsPage({
 
       <h2 className="detail-heading">وحدات إدارة المشروع</h2>
       <section className="detail-modules">
-        <Link href="#project-details" className="detail-module" aria-label="فتح بيانات المشروع">
+        <a href="#project-details" className="detail-module" aria-label="فتح بيانات المشروع">
           <span>⌂</span><h3>بيانات المشروع</h3>
           <p>العميل والموقع والمساحة والتفاصيل الأساسية</p><small>عرض بيانات المشروع ←</small>
-        </Link>
-        <Link href={`/engineering?project_id=${id}#basic-estimate`} className="detail-module" aria-label="فتح الحصر الهندسي وجداول الكميات">
+        </a>
+        <a href={`/engineering?project_id=${id}#basic-estimate`} className="detail-module" aria-label="فتح الحصر الهندسي وجداول الكميات">
           <span>▦</span><h3>الحصر الهندسي BOQ</h3>
           <p>الكميات والأعمال والمواد والتكلفة التقديرية</p><small>فتح مساحة الحصر الهندسي ←</small>
-        </Link>
-        <Link href={`/projects/${id}/execution`} className="detail-module" aria-label="فتح مراحل تنفيذ المشروع">
+        </a>
+        <a href={`/projects/${id}/execution`} className="detail-module" aria-label="فتح مراحل تنفيذ المشروع">
           <span>◷</span><h3>مراحل التنفيذ</h3>
           <p>متابعة مراحل العمل ونسب الإنجاز</p><small>فتح مساحة التنفيذ ←</small>
-        </Link>
+        </a>
         <article className="detail-module detail-module-disabled" aria-disabled="true">
           <span>◇</span><h3>الميزانية والمصروفات</h3>
           <p>تسجيل المصروفات ومتابعة الرصيد</p><small>ضمن خطة التطوير · غير متاحة حالياً</small>
