@@ -7,7 +7,7 @@ import { createTenderTask, submitTenderBid, awardTenderBid, withdrawTenderBid } 
 import styles from "./execution.module.css";
 
 const categories = ["الأعمال الصحية والسباكة","الأعمال الكهربائية","الحفر والردم","الخرسانة والهيكل الإنشائي","المباني والبلوك","اللياسة والمحارة","الأرضيات والسيراميك","الدهانات والتشطيبات","العزل المائي والحراري","الألمنيوم والزجاج","النجارة والأبواب","التكييف والتهوية","مكافحة الحريق","المصاعد","الأعمال الخارجية واللاندسكيب","أعمال أخرى"];
-const units = ["م²","م³","م طولي","عدد","نقطة","طقم","مقطوعية","كجم","طن"];
+const units = ["م²","م³","م طولي","عدد","حبة","نقطة","طقم","مقطوعية","كجم","طن"];
 const number = (v:number) => new Intl.NumberFormat("ar",{maximumFractionDigits:2}).format(Number(v||0));
 const field: React.CSSProperties = {width:"100%",padding:10,border:"1px solid #d7e2e8",borderRadius:9,background:"#fff",font:"inherit",boxSizing:"border-box"};
 const btn: React.CSSProperties = {padding:"11px 16px",border:0,borderRadius:9,background:"#164d63",color:"#fff",font:"inherit",fontWeight:700,cursor:"pointer"};
