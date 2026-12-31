@@ -105,12 +105,6 @@ export async function createEngineeringEstimate(formData: FormData) {
   if (membership.role === "engineer" && !projectId) {
     throw new Error("المهندس يستطيع إنشاء تقدير داخل مشروع مسند إليه فقط.");
   }
-  if (!["owner", "admin", "manager", "engineer"].includes(membership.role)) {
-    throw new Error("إنشاء التقدير متاح للمهندس وإدارة الشركة فقط.");
-  }
-  if (membership.role === "engineer" && !projectId) {
-    throw new Error("المهندس يستطيع إنشاء تقدير داخل مشروع مسند إليه فقط.");
-  }
 
   if (projectId) {
     const { data: project } = await supabase
