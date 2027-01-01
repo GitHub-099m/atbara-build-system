@@ -1,8 +1,6 @@
-@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap');
-
 :root { color-scheme: light; --green:#145c43; --green2:#1d7856; --gold:#d6a343; --ink:#17251f; --muted:#718078; --line:#e3eae5; }
 * { box-sizing: border-box; }
-body { margin:0; background:#f4f7f4; color:var(--ink); font-family:'Cairo',Arial,sans-serif; }
+body { margin:0; background:#f4f7f4; color:var(--ink); font-family:var(--font-cairo),Arial,sans-serif; }
 .shell { max-width:1120px; margin:auto; padding:34px 22px 24px; }
 .topbar { display:flex; align-items:center; gap:15px; }
 .brand-mark { width:54px; height:54px; display:grid; place-items:center; border-radius:17px; background:var(--green); color:white; font-size:27px; font-weight:800; border-bottom:4px solid var(--gold); }
