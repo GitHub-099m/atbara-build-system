@@ -15,19 +15,16 @@ export default async function ProjectsPage() {
   const companyIds = [...new Set((memberships || []).map(m => m.company_id))];
   if (!companyIds.length) return <main className="project-shell" dir="rtl"><section className="project-card"><h1>إدارة المشاريع</h1><p>لا يوجد حساب شركة مرتبط بحسابك حتى الآن.</p><Link href="/" className="project-link">العودة للرئيسية</Link></section></main>;
 
-  const [{ data: companies }, { data: clients, error: clientsError }, { data: projects, error: projectsError }, { data: tenders, error: tendersError }] = await Promise.all([
+  const [{ data: companies }, { data: clients, error: clientsError }, { data: projects, error: projectsError }, { data: tenders, error: tendersError }, { data: privateDetails }] = await Promise.all([
     supabase.from("companies").select("id, name").in("id", companyIds),
     supabase.from("clients").select("id, company_id, name").in("company_id", companyIds).order("created_at", { ascending: false }),
     supabase.from("projects").select("id, company_id, client_id, name, status, currency").in("company_id", companyIds).order("created_at", { ascending: false }),
-    supabase.rpc("list_open_project_task_tenders")
+    supabase.rpc("list_open_project_task_tenders"),
+    supabase.from("project_private_details").select("project_id, company_id, budget").in("company_id", companyIds)
   ]);
   if (clientsError) return <main className="project-shell" dir="rtl"><section className="project-card">تعذر تحميل العملاء: {clientsError.message}</section></main>;
   if (projectsError) return <main className="project-shell" dir="rtl"><section className="project-card">تعذر تحميل المشاريع: {projectsError.message}</section></main>;
 
-  const { data: privateDetails } = await supabase
-    .from("project_private_details")
-    .select("project_id, company_id, budget")
-    .in("company_id", companyIds);
   const privateBudgetByProject = new Map((privateDetails || []).map(row => [row.project_id, Number(row.budget || 0)]));
   const allProjects = projects || [];
   type OpenTender = { task_id: string; project_id: string; task_name: string; trade_category: string | null; quantity: number | null; unit: string | null; specifications: string | null; budget: number | null; currency: string | null; bid_deadline: string | null; stage_name: string | null; };
