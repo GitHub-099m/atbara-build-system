@@ -1,6 +1,7 @@
 "use client";
 import { useState, useActionState } from "react";
-import EngineeringAiBoqPreview from "./engineering-ai-boq-preview";
+import dynamic from "next/dynamic";
+const EngineeringAiBoqPreview = dynamic(() => import("./engineering-ai-boq-preview"));
 import { askCompanyAi, type AiActionState } from "../companies/ai-actions";
 const initialState: AiActionState = { ok: false, message: "" };
 function isValidBoqResponse(text: string) {
