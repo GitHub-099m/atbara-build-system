@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import { Cairo } from "next/font/google";
+
+const cairo = Cairo({ subsets: ["arabic", "latin"], display: "swap", variable: "--font-cairo" });
 import "./globals.css";
 import "./projects-premium.css";
 import "./clients-premium.css";
@@ -12,7 +15,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="ar" dir="rtl">
-      <body>{children}</body>
+      <body className={cairo.className}>{children}</body>
     </html>
   );
 }
